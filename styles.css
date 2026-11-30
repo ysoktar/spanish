@@ -112,3 +112,25 @@ td{white-space:normal}.conj-table td,.conj-table th,.conj-lite td,.conj-lite th{
 @media (max-width:630px){.g-toolbar{display:grid;grid-template-columns:1fr auto;gap:10px 12px;align-items:end}.g-toolbar .wide{grid-column:1/-1}.g-toolbar select{width:100%}.g-toolbar .g-toggle{white-space:nowrap;padding-bottom:12px}}
 
 .tense-tag{font-size:10px;padding:1px 6px;vertical-align:middle;margin-left:4px}.tense-lessons{margin:0 0 14px;padding:14px 16px}.tense-lesson-links{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin-top:10px}.tense-lesson-links .outline-card{margin:0}
+
+/* Ders içi gezinme, okuma çubuğu, ders sonu, ders listesi */
+#read-progress{position:fixed;top:0;left:0;right:0;height:3px;background:var(--accent);transform-origin:0 50%;transform:scaleX(0);z-index:60;pointer-events:none;display:none}
+.lesson-toc{display:flex;align-items:center;gap:10px;margin:-10px 0 22px;position:sticky;top:65px;z-index:5;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--border)}
+.toc-label{font-size:10px;font-weight:800;letter-spacing:1.2px;color:var(--text-sub);white-space:nowrap}
+.toc-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,#000 92%,transparent)}
+.toc-chips::-webkit-scrollbar{display:none}
+.toc-chips a{white-space:nowrap;font-size:12px;font-weight:600;padding:6px 11px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+.toc-chips a:hover{border-color:var(--accent);color:var(--accent)}
+.explain h3,.section-card,#tum-ornekler,#ders-sonu,.week-group{scroll-margin-top:120px}
+.sources-details{margin-top:26px}.sources-details>summary{cursor:pointer;list-style:none}.sources-details>summary::-webkit-details-marker{display:none}
+.sources-details .sources-toggle::before{content:'Göster ▾'}.sources-details[open] .sources-toggle::before{content:'Gizle ▴'}
+.sources-details:not([open])>summary{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+.lesson-end{margin-top:22px}.lesson-end .next-card{margin-top:14px;border-color:var(--accent)}.lesson-end .prev-link{display:block;margin-top:12px;color:var(--text-sub)}.lesson-end .prev-link:hover{color:var(--accent)}
+.group-jump{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 22px}.group-jump a{font-size:12px;font-weight:700;padding:6px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface)}.group-jump a span{color:var(--text-sub);font-weight:600}.group-jump a.done{border-color:var(--teal,#2f7d6d);color:var(--teal,#2f7d6d)}.group-jump a:hover{border-color:var(--accent)}
+.group-progress{float:right;font-size:11px;font-weight:700;color:var(--text-sub)}.group-progress.done{color:var(--teal,#2f7d6d)}
+.outline-card.is-next{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 18%,transparent)}.outline-card.is-done{opacity:.72}.next-tag{display:block;color:var(--accent);font-weight:800;letter-spacing:1px;margin-bottom:2px}
+@media(max-width:900px){.lesson-toc{top:61px}.explain h3,.section-card,#tum-ornekler,#ders-sonu,.week-group{scroll-margin-top:130px}}
+@media(max-width:630px){.toc-label{display:none}.lesson-toc{margin:-14px 0 18px}}
+.toc-chips a.active{background:var(--accent);border-color:var(--accent);color:#fff}
+@media(min-width:1171px){.lesson-toc{display:none}}
+.lesson-side .mini-list a.active{color:var(--accent);font-weight:700}
