@@ -17,6 +17,7 @@ Türkçe anlatımlı çalışma sitesi: [Siteyi aç](https://ysoktar.github.io/s
 - **Fiil çekimleri:** kurs (001–004) ve çekim (10 zaman) seçimi; her çekimin hangi kursta öğretildiği etiketli (İSP 001–004) ve o çekimi anlatan derslere bağlantı; kurs seçilince yalnızca o kursa kadar öğrenilen çekimler gösterilir; fiil kartında seçili fiilin bütün zamanları ve ilk geçtiği ders.
 - **Gramer kuralları:** bütün derslerin kuralları, sık yapılan hataları (✗ → ✓) ve ipuçları tek sayfada; arama, kurs filtresi ve konu dizini.
 - **Telefon:** alt gezinme çubuğu, üst çubukta sayfa adı ve arama, dar ekranda kart görünümüne geçen tablolar, kaydırma ipucu, yukarı dön düğmesi. Ana ekrana eklenebilir (PWA); açılan sayfalar çevrimdışı da açılır.
+- Ders sayfalarında bütün bölüm başlıklarını içeren “Bu derste” şeridi (okunan bölüm vurgulanır), okuma çubuğu, açılır “defter ve slayt örnekleri” kutusu ve “Tamamladım, sonraki derse geç” düğmesi. Ders listesinde haftalara hızlı atlama, hafta başına ilerleme ve sıradaki ders vurgusu.
 - Ana sayfada “kaldığın yerden devam et”, testlerde klavye kısayolları (A–D / 1–4, Enter).
 - Fiil çekimleri, kelime kartları, açıklamalı testler ve paragraf yazma alanı.
 - İlerleme, test sonuçları ve yazma taslakları yalnızca tarayıcıda saklanır. Sitenin harici bağlantısı veya izleme kodu yoktur.
