@@ -1,7 +1,7 @@
 /* İspanyolca 001–004 Atlası · yerel tarayıcı uygulaması */
 const COURSES=['001','002','003','004'];
 const courseCls=c=>({'001':'teal','002':'accent','003':'c003','004':'c004'})[c]||'';
-const unitWord=l=>l.course==='001'?'Temel':l.course==='002'?(l.week>=12?'Son konular':'Hafta '+l.week):'Ünite '+l.week;
+const unitWord=l=>l.course==='001'?'Temel':l.course==='002'?(l.week>=12?'Son konular':'Hafta '+l.week):'Grup '+l.week;
 const $=s=>document.querySelector(s);
 const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const E=escapeHtml;
@@ -31,7 +31,7 @@ function reviewSection(){
 const route=()=>{let r=location.hash.replace(/^#\/?/,'');return r||'home'};
 const safeDecode=value=>{try{return decodeURIComponent(value)}catch{return value}};
 const pathLink=id=>'#/lesson/'+encodeURIComponent(id);
-const groupTitle=l=>l.course==='001'?'TEMELLER · 001':l.course==='002'?(l.week>=12?'SON KONULAR · 002 (SLAYT BEKLENİYOR)':'HAFTA '+l.week+' · 002'):'ÜNİTE '+l.week+' · '+l.course+' (PRISMA A2)';
+const groupTitle=l=>l.course==='001'?'TEMELLER · 001':l.course==='002'?(l.week>=12?'SON KONULAR · 002 (SLAYT BEKLENİYOR)':'HAFTA '+l.week+' · 002'):'KONU GRUBU '+l.week+' · '+l.course;
 const lessonCount=c=>lessons.filter(l=>c==='all'||l.course===c).length;
 const doneCount=c=>lessons.filter(l=>(c==='all'||l.course===c)&&completed.has(l.id)).length;
 const ratio=c=>Math.round(doneCount(c)*100/lessonCount(c));
@@ -308,9 +308,23 @@ function renderGrammar(){
  const card=l=>`<article class="card g-card" id="g-${E(l.id)}"><div class="g-head"><span class="pill ${courseCls(l.course)}">İSP ${l.course}</span>${l.course!=='001'?`<span class="pill">${unitWord(l)}</span>`:''}<h3>${E(l.title.replace(/^(Hafta \d+|Ünite \d+|Son konular) · /,''))}</h3><p class="small sub">${E(l.subtitle)}</p></div><dl class="g-rules">${l.rules.map(([a,b])=>`<div><dt lang="es">${E(a)}</dt><dd>${E(b)}</dd></div>`).join('')}</dl>${state.grammarMistakes&&lessonMistakes(l).length?`<div class="g-mistakes"><div class="label-strong">SIK YAPILAN HATALAR</div><ul>${lessonMistakes(l).map(mistake).join('')}</ul></div>`:''}<p class="g-tip"><strong>İpucu:</strong> ${E(l.tip)}</p><a class="btn sm ghost" href="${pathLink(l.id)}">Ayrıntılı anlatım →</a></article>`;
  return `<div class="eyebrow">TÜM DİL BİLGİSİ · ${lessons.length} KONU</div><h1>Gramer kuralları</h1><p class="lead">Bütün derslerin kuralları, sık yapılan hataları ve sınav ipuçları tek sayfada. Hızlı tekrar için; ayrıntı için konunun dersine geç.</p><div class="toolbar g-toolbar"><label class="wide"><span class="form-label">Kurallarda ara</span><input id="grammar-search" class="plain-input" value="${E(state.grammarSearch)}" placeholder="ör. gustar, ser estar, subjuntivo…" /></label><label><span class="form-label">Kurs</span><select id="grammar-course" class="plain-select"><option value="all">Tüm kurslar</option>${COURSES.map(c=>`<option value="${c}" ${state.grammarCourse===c?'selected':''}>İSP ${c} (${lessonCount(c)})</option>`).join('')}</select></label><label class="check-row g-toggle"><input type="checkbox" id="grammar-mistakes" ${state.grammarMistakes?'checked':''} /> Hataları göster</label></div>${groups.length?`<nav class="g-index" aria-label="Konular">${groups.map(g=>`<div><strong>${E(g.t)}</strong>${g.ls.map(l=>`<a href="#g-${E(l.id)}" data-anchor="g-${E(l.id)}">${E(l.title.replace(/^(Hafta \d+|Ünite \d+|Son konular) · /,''))}</a>`).join('')}</div>`).join('')}</nav>`:''}${groups.map(g=>`<section class="week-group"><h3>${E(g.t)}</h3><div class="g-grid">${g.ls.map(card).join('')}</div></section>`).join('')||'<div class="card empty">Eşleşen kural yok. Aramayı temizle.</div>'}`;
 }
+const a2Units=[
+ {page:8,title:'Tanışma ve öğrenme',goal:'Kendini tanıt, neden İspanyolca öğrendiğini açıkla.',ids:['001-presente','003-conectores']},
+ {page:20,title:'Geçmiş deneyimler',goal:'Bir seyahati veya geçmişte bitmiş bir olayı anlat.',ids:['003-indefinido-narrar','003-movimiento']},
+ {page:32,title:'Bugün neler oldu?',goal:'Bugünkü olayları anlat, nesne zamirlerini kullan.',ids:['003-perfecto-experiencias','003-lo-doble']},
+ {page:44,title:'Bir hayatın hikâyesi',goal:'Bir biyografi anlat ve iki geçmiş zamanı ayır.',ids:['003-indefinido-irregular','003-perfecto-indefinido','004-duracion']},
+ {page:56,title:'İlginç yerler ve kurallar',goal:'İnsanları ve yerleri karşılaştır, izin ve yasakları açıkla.',ids:['003-ser-estar','003-relativos','003-comparativos-a2']},
+ {page:68,title:'Eskiden nasıldık?',goal:'Geçmişteki alışkanlıkları ve durumları anlat.',ids:['004-imperfecto','004-soler']},
+ {page:80,title:'Hikâye anlatma',goal:'Olayın arka planıyla olayın kendisini ayır.',ids:['004-tres-pasados','004-estaba-gerundio']},
+ {page:92,title:'Gelecek ve çevre',goal:'Gelecek tahminleri ve koşula bağlı planlar kur.',ids:['004-futuro','004-si-futuro']},
+ {page:104,title:'Öneriler ve koşullar',goal:'Tavsiye ver, varsayımsal önerilerde bulun.',ids:['004-condicional','003-conectores']},
+ {page:116,title:'Haberler',goal:'Kısa bir haber anlat ve şaşkınlık belirt.',ids:['004-tres-pasados','003-exclamaciones']},
+ {page:128,title:'İzin, talimat ve emir',goal:'Olumlu ve olumsuz emirleri nesne zamirleriyle kullan.',ids:['004-imperativo-negativo','003-lo-doble']},
+ {page:140,title:'Dilekler ve yardımlaşma',goal:'Dileklerini ifade et ve yardım iste.',ids:['004-subjuntivo']}
+];
 function renderBook(){
- const sec=(book,title,courseOf)=>{const units=Array.from({length:12},(_,k)=>k+1).map(u=>({u,ls:lessons.filter(l=>lessonUnits(l,book).includes(u))}));return `<div class="section-heading"><h2>${title}</h2></div>`+units.map(({u,ls})=>`<section class="week-group"><h3>ÜNİTE ${u} · İSP ${courseOf(u)}${ls.length?'':' · SLAYT BEKLENİYOR'}</h3>${ls.length?`<div class="outline-list">${ls.map(l=>`<a class="outline-card" href="${pathLink(l.id)}"><span class="outline-index">${completed.has(l.id)?'✓':l.course}</span><span class="outline-info"><strong>${E(l.title)}</strong><span>${E(l.subtitle)}</span></span><span class="outline-arrow">→</span></a>`).join('')}</div>`:`<div class="card empty small">Bu ünitenin içeriği henüz sitede yok. Slaytları ya da kitap sayfalarını yüklediğinde eklenecek.${u>=11?' Kitabın son ünitelerine ait olabilecek konular şimdilik “Son konular” grubunda genel dil bilgisi olarak duruyor.':''}</div>`}</section>`).join('')};
- return `<div class="eyebrow">DERS KİTAPLARI · NUEVO PRISMA A1 · PRISMA A2</div><h1>Kitap üniteleri</h1><p class="lead">Sitedeki dersler kitabın hangi ünitesine dayanıyor? Ünite bilgisi derslerin kaynak notlarından ve haftalık slaytlardaki “Unidad” etiketlerinden alındı. Kitabın metni burada yoktur; kitap sayfalarını yüklersen alıştırmaları eklenebilir.</p>${sec('A1','Nuevo Prisma A1 (Edición ampliada) · İSP 001–002',u=>u<=6?'001':'002')}${sec('A2','Prisma A2 · İSP 003–004 (içindekiler listesine göre)',u=>u<=6?'003':'004')}`;
+ const unit=(number,title,description,items)=>`<section class="week-group"><h3>${number}. ${E(title)}</h3><p class="sub">${E(description)}</p><div class="outline-list">${items.map(l=>`<a class="outline-card" href="${pathLink(l.id)}"><span class="outline-index">${completed.has(l.id)?'✓':l.course}</span><span class="outline-info"><strong>${E(l.title.replace(/^Ünite \d+ · /,''))}</strong><span>${E(l.subtitle)}</span></span><span class="outline-arrow">→</span></a>`).join('')}</div></section>`;
+ return `<div class="eyebrow">DERS KİTAPLARI</div><h1>Kitap haritası</h1><p class="lead">Kitaba göre ilerle veya ilgili site derslerini aç. Bağlantılar konu eşleşmesidir; kitabın tüm etkinliklerini kapsamaz.</p><div class="section-heading"><h2>Nuevo Prisma A2</h2></div><p class="small sub">Edinumen, 2013 · Öğrenci kitabı · İçindekiler, basılı s. 4–7. Sayfa numaraları kitabın kendi numaralarıdır.</p>${a2Units.map((u,i)=>unit(i+1,u.title+' · s. '+u.page,u.goal,u.ids.map(id=>lessons.find(l=>l.id===id)).filter(Boolean))).join('')}<div class="section-heading"><h2>Nuevo Prisma A1</h2></div>${Array.from({length:12},(_,i)=>unit(i+1,'Ünite','',lessons.filter(l=>lessonUnits(l,'A1').includes(i+1)))).join('')}`;
 }
 function renderNotes(){
  const q=lower(state.noteSearch.trim());
