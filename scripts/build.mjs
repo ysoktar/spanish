@@ -27,4 +27,10 @@ for (const file of ['data.js', 'app.js', 'styles.css', 'favicon.svg', 'apple-tou
   html = html.split(ref).join(`"./${file}?v=${version(file)}"`);
 }
 writeFileSync(path.join(out, 'index.html'), html);
+// The worker installs a complete, matching build before taking control.
+const assets = ['data.js', 'app.js', 'styles.css', 'favicon.svg', 'apple-touch-icon.png'];
+const shell = ['./', './index.html', ...assets.map(file => `./${file}?v=${version(file)}`), './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
+const revision = createHash('sha256').update(html + shell.join('|') + readFileSync(path.join(root, 'sw.js'), 'utf8')).digest('hex').slice(0, 16);
+writeFileSync(path.join(out, 'sw.js'), readFileSync(path.join(root, 'sw.js'), 'utf8')
+  .replace('__BUILD_REVISION__', revision).replace('/* __PRECACHE__ */ []', JSON.stringify(shell)));
 console.log(`Built ${path.relative(root, out)}/`);

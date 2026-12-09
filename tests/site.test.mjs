@@ -177,3 +177,30 @@ test('build produces a dist/ that loads in a browser-like context', () => {
   vm.runInContext(readFileSync(path.join(root, 'dist/data.js'), 'utf8') + ';this.counts=[lessons.length,notebook.length,slides.length,verbs.length];', ctx);
   assert.ok(ctx.counts.every(n => n > 0));
 });
+
+test('all interface routes render and malformed links recover', () => {
+  const node = () => ({style:{}, dataset:{}, classList:{toggle(){},contains(){return false}}, appendChild(){}, addEventListener(){}, querySelectorAll(){return []}});
+  const nodes = new Map();
+  const document = {querySelector(s){if(!nodes.has(s))nodes.set(s,node());return nodes.get(s)}, querySelectorAll(){return []}, addEventListener(){}, createElement:node, body:node(), documentElement:node()};
+  const ctx = vm.createContext({document,window:{addEventListener(){},matchMedia(){return {matches:false}}},location:{hash:'',protocol:'file:'},navigator:{},setTimeout(){},URLSearchParams,localStorage:{getItem(){return null},setItem(){}}});
+  vm.runInContext(readFileSync(path.join(root,'dist/data.js'),'utf8')+'\n'+readFileSync(path.join(root,'app.js'),'utf8'),ctx);
+  const routes = vm.runInContext("['home','courses','courses?course=001','courses?course=002','courses?course=003','courses?course=004','courses?course=invalid','verbs','grammar','vocab','practice','writing','notes','slides','book','search',...lessons.map(l=>'lesson/'+encodeURIComponent(l.id)),...notebook.map(n=>'notes/'+encodeURIComponent(n.id)),...slides.map(n=>'slides/'+encodeURIComponent(n.id)),'lesson/%','notes/%','slides/%']",ctx);
+  for(const route of routes){
+    ctx.location.hash='#/'+route;
+    assert.doesNotThrow(()=>vm.runInContext('render()',ctx),route);
+    assert.ok(nodes.get('#app').innerHTML.length>0,route);
+  }
+  ctx.location.hash='#/courses?course=invalid';
+  vm.runInContext('render()',ctx);
+  assert.match(nodes.get('#app').innerHTML,/Alfabe/);
+});
+
+test('offline worker precaches the exact versioned application shell', () => {
+  const worker = readFileSync(path.join(root,'dist/sw.js'),'utf8');
+  const html = readFileSync(path.join(root,'dist/index.html'),'utf8');
+  assert.doesNotMatch(worker,/__BUILD_REVISION__|__PRECACHE__/);
+  for(const asset of html.matchAll(/"([.]\/(?:data\.js|app\.js|styles\.css)\?v=[a-f0-9]+)"/g)){
+    assert.ok(worker.includes(JSON.stringify(asset[1])),asset[1]);
+  }
+  assert.match(worker,/cache.addAll\(SHELL\)/);
+});
