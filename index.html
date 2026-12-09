@@ -24,17 +24,21 @@
       </div>
       <div class="search-wrap"><span class="search-symbol">⌕</span><input type="search" id="global-search" placeholder="Konu, fiil, kelime ara…" autocomplete="off" aria-label="Tüm içerikte ara" /><kbd>/</kbd></div>
       <nav class="primary-nav" aria-label="Ana bölümler">
-        <a href="./final.html" class="study-archive">Çalışma kâğıdı arşivi</a>
-        <a data-nav="home" href="#/home"><span>▦</span> Genel bakış</a>
-        <a data-nav="courses" href="#/courses"><span>▤</span> Ders anlatımları</a>
-        <a data-nav="verbs" href="#/verbs"><span>≡</span> Fiil çekimleri</a>
-        <a data-nav="grammar" href="#/grammar"><span>§</span> Gramer kuralları</a>
-        <a data-nav="vocab" href="#/vocab"><span>◈</span> Kelime sözlüğü</a>
-        <a data-nav="practice" href="#/practice"><span>◎</span> Test merkezi</a>
-        <a data-nav="writing" href="#/writing"><span>✎</span> Yazma çalışması</a>
-        <a data-nav="notes" href="#/notes"><span>▧</span> Defter notları</a>
-        <a data-nav="slides" href="#/slides"><span>▭</span> Slayt notları</a>
-        <a data-nav="book" href="#/book"><span>▣</span> Kitap üniteleri</a>
+        <div class="nav-section">Öğren</div>
+        <a data-nav="home" href="#/home"><span aria-hidden="true">⌂</span> Başlangıç</a>
+        <a data-nav="courses" href="#/courses"><span aria-hidden="true">▤</span> Dersler</a>
+        <a data-nav="practice" href="#/practice"><span aria-hidden="true">◎</span> Test ve tekrar</a>
+        <a data-nav="writing" href="#/writing"><span aria-hidden="true">✎</span> Yazma</a>
+        <div class="nav-section">Başvuru</div>
+        <a data-nav="verbs" href="#/verbs"><span aria-hidden="true">≡</span> Fiil çekimleri</a>
+        <a data-nav="grammar" href="#/grammar"><span aria-hidden="true">§</span> Gramer kuralları</a>
+        <a data-nav="vocab" href="#/vocab"><span aria-hidden="true">◈</span> Kelime sözlüğü</a>
+        <details class="nav-resources"><summary>Kaynaklar</summary>
+          <a data-nav="notes" href="#/notes">Defter notları</a>
+          <a data-nav="slides" href="#/slides">Slayt notları</a>
+          <a data-nav="book" href="#/book">Kitap üniteleri</a>
+          <a href="./final.html">Çalışma kâğıdı arşivi</a>
+        </details>
       </nav>
       <div class="sidebar-section-label"><span>DERS HARİTASI</span><span id="sidebar-progress">0/34</span></div>
       <div class="course-toggle" role="group" aria-label="Kurs filtresi">
@@ -62,3 +66,4 @@
   <script defer src="./app.js"></script>
 </body>
 </html>
+
