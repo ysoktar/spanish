@@ -10,7 +10,7 @@ const completed=new Set(disk.get('completed',[]));
 const writingDrafts=disk.get('writing',{});
 const checked=disk.get('writingChecks',{});
 const quizHistory=disk.get('quizHistory',[]);
-const state={course:disk.get('course','all'),query:'',verbSearch:'',verbKind:'all',verbSelected:'ser',verbShowAll:false,verbReveal:true,vocabCourse:'all',vocabGroup:'all',vocabSearch:'',vocabHide:false,cardIndex:0,cardFlipped:false,noteCourse:'all',noteSearch:'',slideWeek:'all',slideSearch:'',writingSelected:'w4',verbTense:'pres',verbCourse:'all',grammarCourse:'all',grammarSearch:'',grammarMistakes:true,quizMode:'all',quizSession:null,quizFilter:'',quizCount:10};
+const state={course:disk.get('course','all'),query:'',verbSearch:'',verbKind:'all',verbSelected:'ser',verbShowAll:false,verbReveal:true,vocabCourse:'all',vocabGroup:'all',vocabSearch:'',vocabHide:false,cardIndex:0,cardFlipped:false,writingSelected:'w4',verbTense:'pres',verbCourse:'all',grammarCourse:'all',grammarSearch:'',grammarMistakes:true,quizMode:'all',quizSession:null,quizFilter:'',quizCount:10};
 const person=['yo','tú','él / ella / usted','nosotros/as','vosotros/as','ellos / ellas / ustedes'];
 function reviewSection(){
  const missed=missedQuestions(questions,quizHistory);
@@ -23,7 +23,7 @@ function reviewSection(){
 const route=()=>{let r=location.hash.replace(/^#\/?/,'');return r||'home'};
 const safeDecode=value=>{try{return decodeURIComponent(value)}catch{return value}};
 const pathLink=id=>'#/lesson/'+encodeURIComponent(id);
-const groupTitle=l=>l.course==='001'?'TEMELLER · 001':l.course==='002'?(l.week>=12?'SON KONULAR · 002 (SLAYT BEKLENİYOR)':'HAFTA '+l.week+' · 002'):'KONU GRUBU '+l.week+' · '+l.course;
+const groupTitle=l=>l.course==='001'?'TEMELLER · 001':l.course==='002'?(l.week>=12?'SON KONULAR · 002':'HAFTA '+l.week+' · 002'):'KONU GRUBU '+l.week+' · '+l.course;
 const lessonCount=c=>lessons.filter(l=>c==='all'||l.course===c).length;
 const doneCount=c=>lessons.filter(l=>(c==='all'||l.course===c)&&completed.has(l.id)).length;
 const ratio=c=>Math.round(doneCount(c)*100/lessonCount(c));
@@ -33,12 +33,10 @@ const plural=(n,unit)=>`${n} ${unit}`;
 const lower=s=>String(s).toLocaleLowerCase('tr');
 const noteLink=id=>'#/notes/'+encodeURIComponent(id);
 const slideLink=id=>'#/slides/'+encodeURIComponent(id);
-const notePages=n=>'Defter s. '+n.pages.join(', ');
 const notesFor=pages=>notebook.filter(n=>n.pages.some(p=>pages.includes(p)));
 const slidesFor=l=>l.course==='002'?slides.filter(x=>x.week===l.week):[];
 const lessonsFor=n=>n.pages?lessons.filter(l=>l.pages.some(p=>n.pages.includes(p))):lessons.filter(l=>l.course==='002'&&l.week===n.week);
 const noteText=n=>[n.title,n.summary,...n.blocks.flatMap(b=>[b.h||'',b.text||'',...(b.head||[]),...(b.rows||[]).flat()])].join(' ');
-const noteCount=()=>notebook.reduce((sum,n)=>sum+n.blocks.reduce((k,b)=>k+(b.rows?b.rows.length:1),0),0);
 function toast(message){$('.toast')?.remove();const el=document.createElement('div');el.className='toast';el.textContent=message;document.body.appendChild(el);setTimeout(()=>el.remove(),2600)}
 function updateSidebar(){
  $('#sidebar-progress').textContent=`${completed.size}/${lessons.length}`;
@@ -70,7 +68,7 @@ function renderHome(){
 function renderCourseList(){
  const requested=new URLSearchParams(route().split('?')[1]).get('course')||state.course;const filter=['all',...COURSES].includes(requested)?requested:'all'; const shown=lessons.filter(l=>filter==='all'||l.course===filter);let groups=[];
  for(const l of shown){const title=groupTitle(l);let g=groups.find(x=>x.name===title);if(!g){g={name:title,lessons:[]};groups.push(g)}g.lessons.push(l)}
- return `<div class="eyebrow">KRONOLOJİK MÜFREDAT</div><h1>Ders anlatımları</h1><p class="lead">İspanyolca 001 ve 002 ile A1’i bitir, 003 ve 004 ile A2’ye geç. Her konunun sonunda örnekler, çekimler, kaynak gösterimi ve ilgili defter notları var.</p><div class="button-row" style="margin:25px 0"><a class="btn ${filter==='all'?'primary':'ghost'} sm" href="#/courses?course=all">Tümü (${lessons.length})</a>${COURSES.map(c=>`<a class="btn ${filter===c?'primary':'ghost'} sm" href="#/courses?course=${c}">${c} (${lessonCount(c)})</a>`).join('')}</div>${(()=>{const nextL=shown.find(l=>!completed.has(l.id));const gid=k=>'grp-'+k;const short=n=>n.replace(/ · 00\d.*$/,'').replace('TEMELLER','Temeller').replace('HAFTA','H').replace('ÜNİTE','Ü').replace('SON KONULAR','Son');
+ return `<div class="eyebrow">KRONOLOJİK MÜFREDAT</div><h1>Ders anlatımları</h1><p class="lead">İspanyolca 001 ve 002 ile A1’i bitir, 003 ve 004 ile A2’ye geç. Her konunun sonunda örnekler, çekimler ve uygulamalar var.</p><div class="button-row" style="margin:25px 0"><a class="btn ${filter==='all'?'primary':'ghost'} sm" href="#/courses?course=all">Tümü (${lessons.length})</a>${COURSES.map(c=>`<a class="btn ${filter===c?'primary':'ghost'} sm" href="#/courses?course=${c}">${c} (${lessonCount(c)})</a>`).join('')}</div>${(()=>{const nextL=shown.find(l=>!completed.has(l.id));const gid=k=>'grp-'+k;const short=n=>n.replace(/ · 00\d.*$/,'').replace('TEMELLER','Temeller').replace('HAFTA','H').replace('ÜNİTE','Ü').replace('SON KONULAR','Son');
  return `${nextL?`<a class="resume-card" href="${pathLink(nextL.id)}"><span class="pill accent">SIRADAKİ DERS</span><strong>${E(nextL.title)}</strong><span class="small muted">${E(nextL.subtitle)}</span><span class="outline-arrow">→</span></a>`:''}<nav class="group-jump" aria-label="Gruplar">${groups.map((g,k)=>{const d=g.lessons.filter(l=>completed.has(l.id)).length;return `<a href="#${gid(k)}" data-anchor="${gid(k)}" class="${d===g.lessons.length?'done':''}">${E(short(g.name))}${d?` <span>${d}/${g.lessons.length}</span>`:''}</a>`}).join('')}</nav>`+groups.map((g,k)=>{const d=g.lessons.filter(l=>completed.has(l.id)).length;return `<section class="week-group" id="${gid(k)}"><h3>${E(g.name)}<span class="group-progress${d===g.lessons.length?' done':''}">${d}/${g.lessons.length}</span></h3><div class="outline-list">${g.lessons.map(l=>`<a class="outline-card${l===nextL?' is-next':''}${completed.has(l.id)?' is-done':''}" href="${pathLink(l.id)}"><span class="outline-index">${completed.has(l.id)?'✓':String(lessons.indexOf(l)+1).padStart(2,'0')}</span><span class="outline-info">${l===nextL?'<span class="tiny next-tag">SIRADAKİ</span>':''}<strong>${E(l.title)}</strong><span>${E(l.subtitle)}</span></span><span class="outline-arrow">→</span></a>`).join('')}</div></section>`}).join('')})()}`;
 }
 // Düzensiz kısmı bulma: çekimi, fiil düzenli olsaydı alacağı biçimle harf harf karşılaştırır.
@@ -342,18 +340,6 @@ function renderBook(){
  const unit=(number,title,description,items)=>`<section class="week-group"><h3>${number}. ${E(title)}</h3><p class="sub">${E(description)}</p><div class="outline-list">${items.map(l=>`<a class="outline-card" href="${pathLink(l.id)}"><span class="outline-index">${completed.has(l.id)?'✓':l.course}</span><span class="outline-info"><strong>${E(l.title.replace(/^Ünite \d+ · /,''))}</strong><span>${E(l.subtitle)}</span></span><span class="outline-arrow">→</span></a>`).join('')}</div></section>`;
  return `<div class="eyebrow">DERS KİTAPLARI</div><h1>Kitap haritası</h1><p class="lead">Kitaba göre ilerle veya ilgili site derslerini aç. Bağlantılar konu eşleşmesidir; kitabın tüm etkinliklerini kapsamaz.</p><div class="section-heading"><h2>Nuevo Prisma A2</h2></div><p class="small sub">Edinumen, 2013 · Öğrenci kitabı · İçindekiler, basılı s. 4–7. Sayfa numaraları kitabın kendi numaralarıdır.</p>${a2Units.map((u,i)=>unit(i+1,u.title+' · s. '+u.page,u.goal,u.ids.map(id=>lessons.find(l=>l.id===id)).filter(Boolean))).join('')}<div class="section-heading"><h2>Nuevo Prisma A1</h2></div>${Array.from({length:12},(_,i)=>unit(i+1,'Ünite','',lessons.filter(l=>lessonUnits(l,'A1').includes(i+1)))).join('')}`;
 }
-function renderNotes(){
- const q=lower(state.noteSearch.trim());
- const shown=notebook.filter(n=>(state.noteCourse==='all'||n.course===state.noteCourse)&&(!q||lower(noteText(n)).includes(q)));
- const groups=[['001','İSPANYOLCA 001 · DEFTERİN İLK YARISI'],['002','İSPANYOLCA 002 · DEFTERİN İKİNCİ YARISI']].map(([c,t])=>({t,items:shown.filter(n=>n.course===c)})).filter(g=>g.items.length);
- return `<div class="eyebrow">DERS DEFTERİ · ${notebook.length} KONU</div><h1>Defter notları</h1><p class="lead">Ders defterinin sayfaları metne aktarıldı: kurallar, tablolar ve her cümlenin Türkçesi. Defterdeki yazım ve dil bilgisi hataları düzeltildi; önemli düzeltmeler “Dikkat” kutularında belirtiliyor.</p><div class="toolbar"><label><span class="form-label">Kurs</span><select id="note-course" class="plain-select">${[['all','001 + 002'],['001','İspanyolca 001'],['002','İspanyolca 002']].map(([v,t])=>`<option value="${v}" ${state.noteCourse===v?'selected':''}>${t}</option>`).join('')}</select></label><label class="wide"><span class="form-label">Notlarda ara</span><input id="note-search" class="plain-input" value="${E(state.noteSearch)}" placeholder="ör. gustar, zanahoria, saat…" /></label></div>${groups.map(g=>`<section class="week-group"><h3>${E(g.t)}</h3><div class="outline-list">${g.items.map(n=>`<a class="outline-card" href="${noteLink(n.id)}"><span class="outline-index">${n.pages[0]}</span><span class="outline-info"><strong>${E(n.title)}</strong><span>${E(n.summary)} · ${E(notePages(n))}</span></span><span class="outline-arrow">→</span></a>`).join('')}</div></section>`).join('')||'<div class="card empty">Eşleşen not yok. Aramayı temizle.</div>'}`;
-}
-function renderSlides(){
- const q=lower(state.slideSearch.trim());
- const shown=slides.filter(n=>(state.slideWeek==='all'||String(n.week)===state.slideWeek)&&(!q||lower(noteText(n)).includes(q)));
- const weeks=[...new Set(shown.map(n=>n.week))];
- return `<div class="eyebrow">002 SEMANA 1–11 · ${slides.length} KONU</div><h1>Slayt notları</h1><p class="lead">Haftalık sunumlarda olup defterde bulunmayan içerik: kültür kutuları, diyaloglar, ek fiil tabloları ve alıştırmaların cevap anahtarı. Konu anlatımları için ilgili haftanın dersine de bak.</p><div class="toolbar"><label><span class="form-label">Hafta</span><select id="slide-week" class="plain-select"><option value="all">Tüm haftalar</option>${[...new Set(slides.map(n=>n.week))].map(w=>`<option value="${w}" ${state.slideWeek===String(w)?'selected':''}>Hafta ${w}</option>`).join('')}</select></label><label class="wide"><span class="form-label">Slayt notlarında ara</span><input id="slide-search" class="plain-input" value="${E(state.slideSearch)}" placeholder="ör. tapas, quedamos, decir…" /></label></div>${weeks.map(w=>`<section class="week-group"><h3>HAFTA ${w} · 002</h3><div class="outline-list">${shown.filter(n=>n.week===w).map(n=>`<a class="outline-card" href="${slideLink(n.id)}"><span class="outline-index">${w}</span><span class="outline-info"><strong>${E(n.title)}</strong><span>${E(n.summary)}</span></span><span class="outline-arrow">→</span></a>`).join('')}</div></section>`).join('')||'<div class="card empty">Eşleşen not yok. Aramayı temizle.</div>'}`;
-}
 function renderNote(id,kind='notes'){
  const list=kind==='slides'?slides:notebook,link=kind==='slides'?slideLink:noteLink,home='Konu anlatımı';
  const n=list.find(x=>x.id===id);if(!n)return `<h1>Not bulunamadı</h1>${btnLink('#/'+kind,home+' sayfasına dön')}`;
@@ -365,9 +351,9 @@ function renderSearch(){const query=state.query.trim().toLocaleLowerCase('tr');c
 function render(){const r=route();let out='';if(r==='home')out=renderHome();else if(r.startsWith('courses'))out=renderCourseList();else if(r.startsWith('lesson/'))out=renderLesson(safeDecode(r.slice(7)));else if(r==='verbs')out=renderVerbs();else if(r==='vocab')out=renderVocab();else if(r==='practice')out=renderQuiz();else if(r==='writing')out=renderWriting();else if(r==='notes')out=renderCourseList();else if(r.startsWith('notes/'))out=renderNote(safeDecode(r.slice(6)));else if(r==='slides')out=renderCourseList();else if(r==='book')out=renderBook();else if(r==='grammar')out=renderGrammar();else if(r.startsWith('slides/'))out=renderNote(safeDecode(r.slice(7)),'slides');else if(r==='search')out=renderSearch();else out=renderHome();$('#app').innerHTML=out;updateSidebar();$('#status-text').textContent=`${completed.size} / ${lessons.length} ders`;const title=pageTitle(r);$('#topbar-title').textContent=title;document.title=title==='Genel bakış'?'HOLA · İspanyolca Atlası':title+' · HOLA';const tab=r.startsWith('lesson/')||r.startsWith('courses')?'courses':r.split(/[/?]/)[0];document.querySelectorAll('.bottom-nav [data-tab]').forEach(a=>a.classList.toggle('active',a.dataset.tab===tab));updateScrollHints()}
 function pageTitle(r){
  if(r.startsWith('lesson/')){const l=lessons.find(x=>x.id===safeDecode(r.slice(7)));return l?l.title.replace(/^(Hafta \d+|Ünite \d+|Son konular) · /,''):'Ders'}
- if(r.startsWith('notes/')){const n=notebook.find(x=>x.id===safeDecode(r.slice(6)));return n?n.title:'Defter notu'}
- if(r.startsWith('slides/')){const n=slides.find(x=>x.id===safeDecode(r.slice(7)));return n?n.title:'Slayt notu'}
- return ({home:'Genel bakış',courses:'Ders anlatımları',verbs:'Fiil çekimleri',grammar:'Gramer kuralları',vocab:'Kelime sözlüğü',practice:'Test merkezi',writing:'Yazma çalışması',notes:'Defter notları',slides:'Slayt notları',book:'Kitap üniteleri',search:'Arama'})[r.split(/[/?]/)[0]]||'HOLA';
+ if(r.startsWith('notes/')){const n=notebook.find(x=>x.id===safeDecode(r.slice(6)));return n?n.title:'Konu'}
+ if(r.startsWith('slides/')){const n=slides.find(x=>x.id===safeDecode(r.slice(7)));return n?n.title:'Konu'}
+ return ({home:'Genel bakış',courses:'Ders anlatımları',verbs:'Fiil çekimleri',grammar:'Gramer kuralları',vocab:'Kelime sözlüğü',practice:'Test merkezi',writing:'Yazma çalışması',notes:'Ders anlatımları',slides:'Ders anlatımları',book:'Kitap üniteleri',search:'Arama'})[r.split(/[/?]/)[0]]||'HOLA';
 }
 // Yana kaydırılabilen tablolarda sağda gölge: kaydırılabildiğini gösterir.
 function updateScrollHints(){document.querySelectorAll('.table-scroller').forEach(el=>{const can=el.scrollWidth>el.clientWidth+2;el.classList.toggle('can-scroll',can);el.classList.toggle('at-end',!can||el.scrollLeft+el.clientWidth>=el.scrollWidth-2)})}
@@ -416,16 +402,12 @@ document.addEventListener('change',e=>{
  if(t.id==='vocab-course'){state.vocabCourse=t.value;state.vocabGroup='all';state.cardIndex=0;state.cardFlipped=false;render()}
  if(t.id==='vocab-group'){state.vocabGroup=t.value;state.cardIndex=0;state.cardFlipped=false;render()}
  if(t.id==='quiz-count'){state.quizCount=Number(t.value)}
- if(t.id==='note-course'){state.noteCourse=t.value;render()}
- if(t.id==='slide-week'){state.slideWeek=t.value;render()}
  if(t.dataset.action==='write-check'){checked[state.writingSelected+'-'+t.dataset.check]=t.checked;disk.set('writingChecks',checked)}
 });
 document.addEventListener('input',e=>{
  const t=e.target;if(t.id==='global-search'||t.id==='search-input'){state.query=t.value;const other=t.id==='global-search'?null:$('#global-search');if(other)other.value=t.value;const focusId=t.id,pos=t.selectionStart;if(route()!=='search')navigate('#/search');else {updateSidebar();$('#app').innerHTML=renderSearch();updateScrollHints()}if(focusId==='search-input'){const x=$('#search-input');x?.focus();x?.setSelectionRange(pos,pos)}return}
  if(t.id==='verb-search'){state.verbSearch=t.value;const selected=verbs.find(v=>v.lemma===state.verbSelected);if(selected&&!((selected.lemma+' '+selected.tr).toLocaleLowerCase('tr').includes(state.verbSearch.toLocaleLowerCase('tr')))){const match=verbs.find(v=>(v.lemma+' '+v.tr).toLocaleLowerCase('tr').includes(state.verbSearch.toLocaleLowerCase('tr')));if(match)state.verbSelected=match.lemma}const focus=t.selectionStart;render();const x=$('#verb-search');x?.focus();x?.setSelectionRange(focus,focus);return}
  if(t.id==='vocab-search'){state.vocabSearch=t.value;state.cardIndex=0;state.cardFlipped=false;const focus=t.selectionStart;render();const x=$('#vocab-search');x?.focus();x?.setSelectionRange(focus,focus);return}
- if(t.id==='note-search'){state.noteSearch=t.value;const focus=t.selectionStart;render();const x=$('#note-search');x?.focus();x?.setSelectionRange(focus,focus);return}
- if(t.id==='slide-search'){state.slideSearch=t.value;const focus=t.selectionStart;render();const x=$('#slide-search');x?.focus();x?.setSelectionRange(focus,focus);return}
  if(t.id==='grammar-search'){state.grammarSearch=t.value;const pos=t.selectionStart;render();const x=$('#grammar-search');x?.focus();x?.setSelectionRange(pos,pos);return}
  if(t.id==='writing-input'){writingDrafts[state.writingSelected]=t.value;disk.set('writing',writingDrafts);$('#word-count').textContent=(t.value.trim()?t.value.trim().split(/\s+/).length:0)+' kelime'}
 });
