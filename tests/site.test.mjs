@@ -205,27 +205,38 @@ test('offline worker precaches the exact versioned application shell', () => {
   assert.match(worker,/cache.addAll\(SHELL\)/);
 });
 
-test('personal review reflects the latest answer and lesson identity', () => {
- const app=readFileSync(path.join(root,'app.js'),'utf8');
- const fn=app.slice(app.indexOf('function missedQuestions('),app.indexOf('function reviewSection('));
- const ctx=vm.createContext({});
- vm.runInContext(fn+';this.review=missedQuestions',ctx);
+test('personal review reflects the latest answer and lesson identity', async () => {
+ const {missedQuestions:review}=await import('../learning.js');
  const pool=[{lesson:'a',question:'Same'},{lesson:'b',question:'Same'}];
  const attempt=(lesson,correct)=>({questions:[{lesson,question:'Same',correct}]});
- assert.equal(ctx.review(pool,[]).length,0);
- assert.equal(ctx.review(pool,[attempt('a',false)]).length,1);
- assert.equal(ctx.review(pool,[attempt('a',true),attempt('a',false)]).length,0);
- assert.equal(ctx.review(pool,[attempt('b',false),attempt('a',true)])[0].lesson,'b');
- assert.equal(ctx.review(pool,[{questions:[{question:'Same',correct:false}]}]).length,2);
+ assert.equal(review(pool,[]).length,0);
+ assert.equal(review(pool,[attempt('a',false)]).length,1);
+ assert.equal(review(pool,[attempt('a',true),attempt('a',false)]).length,0);
+ assert.equal(review(pool,[attempt('b',false),attempt('a',true)])[0].lesson,'b');
+ assert.equal(review(pool,[{questions:[{question:'Same',correct:false}]}]).length,2);
 });
-
-test('recall accepts punctuation and casing but preserves accent distinctions', () => {
- const app=readFileSync(path.join(root,'app.js'),'utf8');
- const code=app.slice(app.indexOf('function normalizeRecall('),app.indexOf('function checkRecall('));
- const ctx=vm.createContext({});
- vm.runInContext(code+';this.normal=normalizeRecall',ctx);
- assert.equal(ctx.normal(' ¿CÓMO   estás? '),'cómo estás');
- assert.notEqual(ctx.normal('hablo'),ctx.normal('habló'));
- assert.notEqual(ctx.normal('si'),ctx.normal('sí'));
- assert.notEqual(ctx.normal('ano'),ctx.normal('año'));
+test('recall accepts punctuation and casing but preserves accents',async()=>{
+ const {normalizeRecall:normal}=await import('../learning.js');
+ assert.equal(normal(' ¿CÓMO   estás? '),'cómo estás');
+ assert.notEqual(normal('hablo'),normal('habló'));
+ assert.notEqual(normal('si'),normal('sí'));
+ assert.notEqual(normal('ano'),normal('año'));
+});
+test('quiz shuffles choices, preserves correctness, blocks invalid transitions',async()=>{
+ const {createQuizSession,recordQuizAnswer,advanceQuiz}=await import('../learning.js');
+ const q={lesson:'x',question:'test',options:['a','b','c','d'],answer:1};
+ const positions=new Set();
+ for(let i=0;i<100;i++){
+  const s=createQuizSession([q],1);
+  positions.add(s.items[0].answer);
+  assert.equal(s.items[0].options[s.items[0].answer],'b');
+  assert.equal(advanceQuiz(s,'now'),null);
+  assert.equal(recordQuizAnswer(s,4),false);
+  assert.equal(recordQuizAnswer(s,s.items[0].answer),true);
+  assert.equal(recordQuizAnswer(s,0),false);
+  assert.equal(advanceQuiz(s,'now').correct,1);
+  assert.equal(advanceQuiz(s,'now'),null);
+ }
+ assert.ok(positions.size>1);
+ assert.deepEqual(q.options,['a','b','c','d']);
 });
