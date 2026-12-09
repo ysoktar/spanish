@@ -204,3 +204,17 @@ test('offline worker precaches the exact versioned application shell', () => {
   }
   assert.match(worker,/cache.addAll\(SHELL\)/);
 });
+
+test('personal review reflects the latest answer and lesson identity', () => {
+ const app=readFileSync(path.join(root,'app.js'),'utf8');
+ const fn=app.slice(app.indexOf('function missedQuestions('),app.indexOf('function reviewSection('));
+ const ctx=vm.createContext({});
+ vm.runInContext(fn+';this.review=missedQuestions',ctx);
+ const pool=[{lesson:'a',question:'Same'},{lesson:'b',question:'Same'}];
+ const attempt=(lesson,correct)=>({questions:[{lesson,question:'Same',correct}]});
+ assert.equal(ctx.review(pool,[]).length,0);
+ assert.equal(ctx.review(pool,[attempt('a',false)]).length,1);
+ assert.equal(ctx.review(pool,[attempt('a',true),attempt('a',false)]).length,0);
+ assert.equal(ctx.review(pool,[attempt('b',false),attempt('a',true)])[0].lesson,'b');
+ assert.equal(ctx.review(pool,[{questions:[{question:'Same',correct:false}]}]).length,2);
+});
