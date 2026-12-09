@@ -12,14 +12,6 @@ const checked=disk.get('writingChecks',{});
 const quizHistory=disk.get('quizHistory',[]);
 const state={course:disk.get('course','all'),query:'',verbSearch:'',verbKind:'all',verbSelected:'ser',verbShowAll:false,verbReveal:true,vocabCourse:'all',vocabGroup:'all',vocabSearch:'',vocabHide:false,cardIndex:0,cardFlipped:false,noteCourse:'all',noteSearch:'',slideWeek:'all',slideSearch:'',writingSelected:'w4',verbTense:'pres',verbCourse:'all',grammarCourse:'all',grammarSearch:'',grammarMistakes:true,quizMode:'all',quizSession:null,quizFilter:'',quizCount:10};
 const person=['yo','tú','él / ella / usted','nosotros/as','vosotros/as','ellos / ellas / ustedes'];
-function missedQuestions(pool, history){
- const latest=new Map();
- for(const attempt of history) for(const answer of attempt.questions||[]) {
-  const key=answer.lesson ? answer.lesson+'\u0000'+answer.question : answer.question;
-  if(!latest.has(key))latest.set(key,answer.correct);
- }
- return pool.filter(q=> (latest.get(q.lesson+'\u0000'+q.question) ?? latest.get(q.question))===false);
-}
 function reviewSection(){
  const missed=missedQuestions(questions,quizHistory);
  const title='<div class="section-heading"><h2>Kişisel tekrar</h2></div>';
@@ -209,9 +201,6 @@ function sourcesHtml(l){
 function recallExamples(examples){
  return examples.slice(0,3).map(([es,tr],i)=>`<article class="recall-task"><p class="recall-prompt"><span class="small muted">Örnek ${i+1} · Türkçe</span><strong>${E(tr)}</strong></p><form class="recall-form" data-recall-answer="${E(es)}"><label for="recall-${i}">İspanyolca nasıl söylersin?</label><input class="plain-input" id="recall-${i}" lang="es" autocomplete="off" spellcheck="false" required/><div class="button-row"><button class="btn primary" type="submit">Kontrol et</button><button class="btn ghost" type="button" data-action="recall-reveal">Örnek cevabı gör</button></div><div class="recall-result" role="status"></div><p class="recall-model" hidden><span class="small muted">Örnek cevap</span><strong lang="es">${E(es)}</strong></p></form></article>`).join('');
 }
-function normalizeRecall(text){
- return text.normalize('NFC').toLocaleLowerCase('es').trim().replace(/[¿¡?!.,;:]/g,'').replace(/\s+/g,' ');
-}
 function checkRecall(form){
  const input=form.querySelector('input');
  const expected=form.dataset.recallAnswer;
@@ -283,16 +272,28 @@ function renderVocab(){
  const n=pool.length;if(state.cardIndex>=n)state.cardIndex=0;const cur=pool[state.cardIndex];
  return `<div class="eyebrow">İSPANYOLCA ↔ TÜRKÇE</div><h1>Kelime sözlüğü</h1><p class="lead">28 konu grubu. Türkçe çevirileri görünür tutabilir, gizleyebilir ya da tek tek kartlarla tekrar edebilirsin.</p><div class="toolbar"><label><span class="form-label">Kurs</span><select id="vocab-course" class="plain-select"><option value="all">Tüm kurslar</option><option value="001" ${state.vocabCourse==='001'?'selected':''}>İspanyolca 001</option><option value="002" ${state.vocabCourse==='002'?'selected':''}>İspanyolca 002</option>${['003','004'].filter(c=>vocabulary.some(g=>g.course===c)).map(c=>`<option value="${c}" ${state.vocabCourse===c?'selected':''}>İspanyolca ${c}</option>`).join('')}</select></label><label><span class="form-label">Kelime grubu</span><select id="vocab-group" class="plain-select"><option value="all">Tüm kategoriler</option>${groups.map(g=>`<option ${state.vocabGroup===g.group?'selected':''} value="${E(g.group)}">${E(g.group)} (${g.items.length})</option>`).join('')}</select></label><label class="wide"><span class="form-label">Ara</span><input id="vocab-search" class="plain-input" value="${E(state.vocabSearch)}" placeholder="ör. zanahoria / havuç" /></label></div><div class="button-row" style="justify-content:space-between;margin-bottom:20px"><div><strong>${n}</strong> <span class="small sub">kelime / kalıp</span></div><button class="btn sm ghost" data-action="vocab-hide">${state.vocabHide?'Türkçeyi göster':'Türkçeyi gizle'}</button></div>${n?`<div class="grid grid-2" style="align-items:start"><div><div class="label-strong" style="margin-bottom:10px">EZBER KARTI · KARTA TIKLA</div><button class="flashcard" data-action="card-flip" style="width:100%"><div>${state.cardFlipped?`<div class="answer-word">${E(cur.tr)}</div><span class="small">${E(cur.es)}</span>`:`<div class="main-word" lang="es">${E(cur.es)}</div><span class="small">Anlamını görmek için çevir</span>`}</div></button><div class="flashcards-controls"><button class="btn sm ghost" data-action="card-prev">←</button><span class="small">${state.cardIndex+1} / ${n}</span><button class="btn sm ghost" data-action="card-next">→</button></div><p class="small muted" style="text-align:center">Konu: ${E(cur.group)}</p></div><div class="vocab-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${pool.slice(0,80).map(w=>`<div class="vocab-item ${state.vocabHide?'hidden-tr':''}" tabindex="0"><strong lang="es">${E(w.es)}</strong><span>${E(w.tr)}</span></div>`).join('')}</div></div>${n>80?`<p class="small muted spaced">İlk 80 eşleşme gösteriliyor. Daha fazlası için bir kategori seç veya arama yap.</p>`:''}`:'<div class="card empty">Eşleşen kelime yok. Filtreleri temizle.</div>'}`;
 }
-function shuffle(arr){const out=[...arr];for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out}
 function questionsForMode(){
  if(state.quizFilter)return questions.filter(q=>q.lesson===state.quizFilter);
  if(COURSES.includes(state.quizMode))return questions.filter(q=>q.lesson.startsWith(state.quizMode));
  if(state.quizMode==='weak')return missedQuestions(questions,quizHistory);
  return questions;
 }
-function startQuiz(){const pool=questionsForMode();const chosen=shuffle(pool).slice(0,Math.min(Math.max(1,state.quizCount),pool.length));if(!chosen.length){toast('Bu filtrede soru bulunamadı');return}state.quizSession={items:chosen,current:0,answers:[],finished:false};render()}
-function answerQuiz(i){const s=state.quizSession;if(!s||s.finished||s.answers[s.current]!=null||!Number.isInteger(i)||i<0||i>=s.items[s.current].options.length)return;s.answers[s.current]=i;render();document.querySelector('[data-action=quiz-next]')?.focus?.()}
-function nextQuiz(){const s=state.quizSession;if(!s||s.finished||s.answers[s.current]==null)return;if(s.current<s.items.length-1)s.current++;else {s.finished=true;const result={date:new Date().toISOString(),correct:s.items.filter((q,i)=>s.answers[i]===q.answer).length,total:s.items.length,questions:s.items.map((q,i)=>({lesson:q.lesson,question:q.question,correct:s.answers[i]===q.answer}))};quizHistory.unshift(result);if(quizHistory.length>25)quizHistory.length=25;disk.set('quizHistory',quizHistory)}render()}
+function startQuiz(){
+ const session=createQuizSession(questionsForMode(),state.quizCount);
+ if(!session.items.length){toast('Bu filtrede soru bulunamadı');return}
+ state.quizSession=session;
+ render();
+}
+function answerQuiz(i){
+ if(!recordQuizAnswer(state.quizSession,i))return;
+ render();
+ document.querySelector('[data-action=quiz-next]')?.focus?.();
+}
+function nextQuiz(){
+ const result=advanceQuiz(state.quizSession,new Date().toISOString());
+ if(result){quizHistory.unshift(result);if(quizHistory.length>25)quizHistory.length=25;disk.set('quizHistory',quizHistory)}
+ render();
+}
 function renderQuiz(){
  const s=state.quizSession;
  if(!s){const pool=questionsForMode();return `<div class="eyebrow">KENDİNİ DENE · AÇIKLAMALI SORULAR</div><h1>Test merkezi</h1><p class="lead">Soru seç, cevap ver, nedenini Türkçe öğren. “Kişisel tekrar” önceki denemelerde yanlış yaptığın sorulara öncelik verir.</p><div class="grid grid-2 spaced"><div class="card quiz-intro"><div class="label-strong">KONULAR</div><div class="pill-switch">${[['weak','Kişisel tekrar'],...COURSES.map(c=>[c,'İspanyolca '+c]),['all','Tüm konular']].map(([key,v])=>`<button class="${state.quizMode===key&&!state.quizFilter?'active':''}" data-action="quiz-mode" data-id="${key}">${v}</button>`).join('')}</div><div class="small sub">${state.quizFilter?'Tek konuluk çalışma: '+E(lessons.find(l=>l.id===state.quizFilter)?.title||''):E(pool.length?pool.length+' sorudan seçim yapılacak.':'Tekrar bekleyen soru yok. Başka bir konu seç.')}</div><label><span class="form-label">Soru sayısı</span><select id="quiz-count" class="plain-select"><option value="5" ${state.quizCount===5?'selected':''}>5 soru</option><option value="10" ${state.quizCount===10?'selected':''}>10 soru</option><option value="15" ${state.quizCount===15?'selected':''}>15 soru</option><option value="20" ${state.quizCount===20?'selected':''}>20 soru</option></select></label><button class="btn primary" data-action="quiz-start" ${pool.length?'':'disabled'}>Başlat →</button></div><div class="card card-pad"><div class="label-strong">NASIL ÇALIŞIYOR?</div><h3 style="margin-top:10px">Hata yaparak öğren</h3><p class="sub small">Her soruda dört seçenek var. Seçtikten sonra doğru cevabı ve açıklamasını görürsün. Sonuçların bu cihazda saklanır.</p><div class="hint-box">Yanlışların varsa tekrar havuzuna alınır. Doğru cevapladığın sorular tekrar listesinden çıkar.</div>${quizHistory.length?`<h4 class="spaced">Son denemelerin</h4>${quizHistory.slice(0,4).map(x=>`<p class="small sub">${new Date(x.date).toLocaleDateString('tr-TR')} · ${x.correct}/${x.total}</p>`).join('')}`:''}</div></div>`}
@@ -397,7 +398,7 @@ document.addEventListener('click',e=>{
  if(act==='quiz-start'){startQuiz()}
  if(act==='quiz-answer'){answerQuiz(Number(action.dataset.choice))}
  if(act==='quiz-next'){nextQuiz()}
- if(act==='quiz-retry'){const old=state.quizSession;const items=old.items.filter((q,i)=>old.answers[i]!==q.answer);if(items.length){state.quizSession={items:shuffle(items),current:0,answers:[],finished:false};render();window.scrollTo(0,0)}return}if(act==='quiz-new'){state.quizSession=null;render()}
+ if(act==='quiz-retry'){const old=state.quizSession;const items=old.items.filter((q,i)=>old.answers[i]!==q.answer);if(items.length){state.quizSession=createQuizSession(items,items.length);render();window.scrollTo(0,0)}return}if(act==='quiz-new'){state.quizSession=null;render()}
  if(act==='writing-select'){saveDraft();state.writingSelected=id;render()}
  if(act==='writing-save'){saveDraft();toast('Metnin yerel olarak kaydedildi')}
  if(act==='writing-copy'){saveDraft();copyText(writingDrafts[state.writingSelected]||'')}
