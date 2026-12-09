@@ -218,3 +218,14 @@ test('personal review reflects the latest answer and lesson identity', () => {
  assert.equal(ctx.review(pool,[attempt('b',false),attempt('a',true)])[0].lesson,'b');
  assert.equal(ctx.review(pool,[{questions:[{question:'Same',correct:false}]}]).length,2);
 });
+
+test('recall accepts punctuation and casing but preserves accent distinctions', () => {
+ const app=readFileSync(path.join(root,'app.js'),'utf8');
+ const code=app.slice(app.indexOf('function normalizeRecall('),app.indexOf('function checkRecall('));
+ const ctx=vm.createContext({});
+ vm.runInContext(code+';this.normal=normalizeRecall',ctx);
+ assert.equal(ctx.normal(' ¿CÓMO   estás? '),'cómo estás');
+ assert.notEqual(ctx.normal('hablo'),ctx.normal('habló'));
+ assert.notEqual(ctx.normal('si'),ctx.normal('sí'));
+ assert.notEqual(ctx.normal('ano'),ctx.normal('año'));
+});
