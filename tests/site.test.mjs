@@ -27,11 +27,20 @@ test('site source files exist and no notebook photos are shipped', () => {
   for (const f of ['index.html', 'app.js', 'styles.css']) assert.ok(!/assets\/photos|\.jpg\b/.test(readFileSync(path.join(root, f), 'utf8')), f);
 });
 
-test('A2 courses 003 and 004 cover Prisma A2 units 1-6 and 7-12', async () => {
-  const {lessons, questions} = await import(dataPath);
-  for (let u = 1; u <= 6; u++) assert.ok(lessons.some(l => l.course === '003' && l.week === u), `003 unit ${u}`);
-  for (let u = 7; u <= 12; u++) assert.ok(lessons.some(l => l.course === '004' && l.week === u), `004 unit ${u}`);
-  for (const l of lessons.filter(l => /^00[34]$/.test(l.course))) assert.ok(questions.some(q => q.lesson === l.id), `${l.id} has no quiz question`);
+test('A2 courses 003 and 004 have lessons, at least two questions each, vocabulary and writing for all 12 book units', async () => {
+  const {lessons, questions, vocabulary, writingPrompts} = await import(dataPath);
+  for (const course of ['003', '004']) {
+    const own = lessons.filter(l => l.course === course);
+    assert.ok(own.length >= 10, course);
+    for (const l of own) {
+      assert.ok(questions.filter(q => q.lesson === l.id).length >= 2, `${l.id} needs two quiz questions`);
+      assert.doesNotMatch(l.title + l.source, /Ünite \d/, `${l.id}: unit numbers belong to the book map only`);
+    }
+    assert.equal(writingPrompts.filter(w => w.course === course).length, 6, `${course} writing prompts`);
+  }
+  for (let u = 1; u <= 12; u++) assert.ok(vocabulary.some(g => g.course === (u <= 6 ? '003' : '004') && g.group.startsWith(`A2 Ünite ${u} · `)), `A2 unit ${u} vocabulary`);
+  assert.equal(new Set(writingPrompts.map(w => w.id)).size, writingPrompts.length);
+  for (const g of vocabulary) for (const w of g.items) assert.ok(w.es && w.tr, `${g.group}: ${JSON.stringify(w)}`);
 });
 
 test('curriculum covers 001 and all eight weeks of 002', async () => {

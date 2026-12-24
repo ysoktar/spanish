@@ -146,9 +146,17 @@ const journeys = {
     await page.locator('.answer-word').waitFor();
     await page.getByRole('button', {name: 'Sonraki kart'}).click();
     await page.getByText(/^2 \/ \d+$/).waitFor();
+    await page.setViewportSize(PHONE);
     await go(page, 'writing');
+    await page.locator('.writing-item', {hasText: 'Un cuento'}).click();
+    assert(await page.locator('.writing-list').evaluate(el => el.scrollLeft) > 0, 'görev seçince liste başa sarmamalı');
+    await page.setViewportSize(DESKTOP);
+    await go(page, 'home');
+    await go(page, 'writing');
+    await page.locator('.writing-item').first().click();
     await page.fill('#writing-input', 'Ayer fui al cine');
     await page.reload();
+    await page.locator('.writing-item').first().click();
     equal(await page.inputValue('#writing-input'), 'Ayer fui al cine', 'taslak saklanmalı');
     await page.keyboard.press('/');
     await page.keyboard.type('gustar');
