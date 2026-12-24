@@ -1,6 +1,6 @@
 // Çekim tabloları: bir tablonun çekim tablosu olup olmadığını anlar, düzensiz kısmı, çekim ekini,
 // dönüşlü zamiri ve haber'i işaretler. Dışarıdan tableHtml ile kullanılır; mark* işlevleri tek hücre içindir.
-export const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export const escapeHtml=s=>String(s??'').replaceAll(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Düzensiz kısmı bulma: çekimi, fiil düzenli olsaydı alacağı biçimle harf harf karşılaştırır.
 const IRR_END={pres:{ar:['o','as','a','amos','ais','an'],er:['o','es','e','emos','eis','en'],ir:['o','es','e','imos','is','en']},imp:{ar:['a','ad','e','en'],er:['e','ed','a','an'],ir:['e','id','a','an']},indef:{ar:['e','aste','o','amos','asteis','aron'],er:['i','iste','io','imos','isteis','ieron'],ir:['i','iste','io','imos','isteis','ieron']},impf:{ar:['aba','abas','aba','abamos','abais','aban'],er:['ia','ias','ia','iamos','iais','ian'],ir:['ia','ias','ia','iamos','iais','ian']},subj:{ar:['e','es','e','emos','eis','en'],er:['a','as','a','amos','ais','an'],ir:['a','as','a','amos','ais','an']}};
 const FUT_END=['e','as','a','emos','eis','an'],COND_END=['ia','ias','ia','iamos','iais','ian'];IRR_END.fut={ar:FUT_END,er:FUT_END,ir:FUT_END};IRR_END.cond={ar:COND_END,er:COND_END,ir:COND_END};
@@ -8,7 +8,7 @@ const baseCh=c=>c==='ñ'||c==='Ñ'?'ñ':c.normalize('NFD')[0].toLowerCase();
 const NOT_VERB=new Set(['zamir','mastar']);
 const isInf=w=>!NOT_VERB.has(String(w||'').toLowerCase())&&/^[a-záéíóúñ]*(ar|er|ir|ír)(se)?$/i.test(w||'');
 function regularForm(lemma,mode,i){
- const refl=/(ar|er|ir|ír)se$/.test(lemma),base=refl?lemma.slice(0,-2):lemma,type=[...base.slice(-2)].map(baseCh).join(''),stem=base.slice(0,-2);
+ const refl=/(ar|er|ir|ír)se$/.test(lemma),base=refl?lemma.slice(0,-2):lemma,type=Array.from(base.slice(-2),baseCh).join(''),stem=base.slice(0,-2);
  if(!IRR_END.pres[type])return null;
  if(mode==='ger')return stem+(type==='ar'?'ando':'iendo')+(refl?'se':'');
  if(mode==='part')return stem+(type==='ar'?'ado':'ido');
@@ -23,14 +23,13 @@ export function markIrregular(lemma,mode,i,form){
  if(refl&&/^(pres|indef|impf|subj|fut|cond)$/.test(mode)){const m=f.match(/^(me|te|se|nos|os) /);if(m){pre=m[0];f=f.slice(pre.length)}}
  if(refl&&mode==='imp'){const m=f.match(/(te|os|se)$/);if(m&&f.length>m[0].length+1){post=m[0];f=f.slice(0,-post.length)}}
  if(refl&&mode==='ger'){const m=f.match(/se$/);if(m){post='se';f=f.slice(0,-2)}}
- const plain=lemma.replace(/se$/,refl?'':'se'===lemma.slice(-2)?'se':'');
  let reg=regularForm(refl?lemma.slice(0,-2):lemma,mode,i);
- const chars=[...f];
+ const chars=Array.from(f);
  if(!reg||!f||/[ ,()…]/.test(f)){const h=escapeHtml(pre)+escapeHtml(f)+escapeHtml(post);return bold?`<strong>${h}</strong>`:h}
  if(mode==='imp'&&refl&&i===1&&reg.endsWith('d'))reg=reg.slice(0,-1);
  const a=chars.map(baseCh),b=[...reg].map(baseCh);
  // çekim eki: düzenli ekle (ya da gerundioda -ando/-iendo/-yendo ile) eşleşen son kısım
- const type=[...(refl?lemma.slice(0,-4):lemma.slice(0,-2)),...''].length,base=refl?lemma.slice(0,-2):lemma,t=[...base.slice(-2)].map(baseCh).join('');
+ const base=refl?lemma.slice(0,-2):lemma,t=Array.from(base.slice(-2),baseCh).join('');
  let ending=mode==='ger'?(a.join('').match(/(ando|iendo|yendo)$/)||[''])[0]:mode==='part'?(a.join('').match(/(ado|ido)$/)||[''])[0]:(IRR_END[mode][t]||[])[i]||'';
  if(mode==='imp'&&refl&&i===1)ending=ending.replace(/d$/,'');
  let endLen=ending&&a.join('').endsWith(ending)?ending.length:0;
@@ -50,7 +49,7 @@ export function markIrregular(lemma,mode,i,form){
  const irr=en>st;if(irr&&st===0&&en===chars.length&&!strong)endLen=0;
  let endStart=chars.length-endLen;if(irr&&endStart<en)endStart=en;
  const seg=(x,y)=>escapeHtml(chars.slice(x,y).join(''));
- let h='';
+ let h;
  if(irr){h=seg(0,Math.min(st,endStart))+`<mark class="irr">${seg(st,en)}</mark>`+seg(en,endStart)}else h=seg(0,endStart);
  if(endStart<chars.length)h+=`<span class="end">${seg(endStart,chars.length)}</span>`;
  h=(pre?`<span class="pron">${escapeHtml(pre.trim())}</span> `:'')+h+(post?`<span class="pron">${escapeHtml(post)}</span>`:'');
@@ -69,7 +68,7 @@ export function markPerfect(lemma,cell){
 // Tablo bir çekim tablosuysa zamanı ve her hücrenin fiilini / şahsını bulur.
 const P_PRES={yo:0,'tú':1,'él':2,ella:2,usted:2,nosotros:3,nosotras:3,vosotros:4,vosotras:4,ellos:5,ellas:5,ustedes:5};
 const P_IMP={'tú':0,vosotros:1,vosotras:1,usted:2,ustedes:3};
-const firstWord=t=>String(t).replace(/\*\*/g,'').trim().split(/[\s/(]+/)[0].toLowerCase();
+const firstWord=t=>String(t).replaceAll('**','').trim().split(/[\s/(]+/)[0].toLowerCase();
 const isEndingHead=h=>/^-(ar|er|ir)\b/.test(String(h).trim());
 function conjInfo(head,rows,forced){
  const H=head.map(firstWord),R=rows.map(r=>firstWord(r[0]));
@@ -98,5 +97,5 @@ export const tenseCaption=mode=>`<div class="table-caption"><strong>${TENSE_LABE
 export function tableHtml(head,body,fmt=escapeHtml,forced){
  const info=conjInfo(head,body,forced);
  const stack=!(info&&info.mode)&&head.length<=4&&head.some(Boolean);
- return `${info&&info.mode?tenseCaption(info.mode):''}<div class="table-scroller${stack?' stack':''}"><table${info&&info.mode?' class="conj-lite"':''}>${head.some(Boolean)?`<thead><tr>${head.map(h=>`<th>${fmt(h)}</th>`).join('')}</tr></thead>`:''}<tbody>${body.map((r,ri)=>`<tr>${r.map((c,ci)=>`<td data-label="${escapeHtml(String(head[ci]??'').replace(/\*\*/g,''))}">${(info&&info.cell(ri,ci,c))??fmt(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+ return `${info&&info.mode?tenseCaption(info.mode):''}<div class="table-scroller${stack?' stack':''}"><table${info&&info.mode?' class="conj-lite"':''}>${head.some(Boolean)?`<thead><tr>${head.map(h=>`<th>${fmt(h)}</th>`).join('')}</tr></thead>`:''}<tbody>${body.map((r,ri)=>`<tr>${r.map((c,ci)=>`<td data-label="${escapeHtml(String(head[ci]??'').replaceAll('**',''))}">${(info&&info.cell(ri,ci,c))??fmt(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }

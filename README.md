@@ -31,14 +31,25 @@ Türkçe anlatımlı çalışma sitesi: [Siteyi aç](https://ysoktar.github.io/s
 | `slides.js` | Slayt notları (hafta numaralarıyla) |
 | `conjugations.js` | Çekim motoru: 10 zamanın biçimleri (indefinido, imperfecto, futuro, condicional, subjuntivo, emirler…) ve düzensiz participiolar |
 | `lessons-detail.js` | Derslerin ayrıntılı anlatımı ve her derse bağlı defter/slayt notları |
+| `conjugation-table.js` | Çekim tablolarını tanır; düzensiz kısmı, eki, zamiri ve haber’i işaretler |
+| `learning.js` | Test oturumu, kişisel tekrar ve hatırlama karşılaştırması |
 | `app.js`, `index.html`, `styles.css` | Arayüz |
 | `manifest.webmanifest`, `sw.js`, `icon-*.png` | Ana ekrana ekleme ve çevrimdışı önbellek |
 | `scripts/build.mjs` | `dist/` klasörünü üretir; veri dosyalarını tarayıcı için `data.js` olarak birleştirir |
 | `tests/site.test.mjs` | İçerik ve derleme testleri |
+| `scripts/verify.mjs` | Siteyi gerçek Chromium’da gezer: 320px, kontrast, klavye, test, çevrimdışı |
+| `.claude/skills/verify-hola/` | Doğrulamanın nasıl yapılacağı ve özellik haritası |
+| `oxlint.config.ts` | Lint kuralları (Cloudflare ön ayarı) ve gerekçeli istisnalar |
 
 ### Yerel çalıştırma
 
-Node.js 22 gerekir.
+Node.js 22.18 ya da üstü gerekir. Lint, testler ve tarayıcı doğrulaması birlikte:
+
+```bash
+npm ci && npm run check
+```
+
+Tek tek:
 
 ```bash
 node --test tests/site.test.mjs
@@ -52,6 +63,6 @@ Ardından `dist/index.html` dosyasını tarayıcıda aç ya da `python3 -m http.
 
 ### Yayın (GitHub Actions)
 
-`main` dalına her gönderimde `.github/workflows/pages.yml` testleri çalıştırır, siteyi derler ve GitHub Pages'e yayımlar. Pull request'lerde yalnızca test ve derleme çalışır.
+`main` dalına her gönderimde `.github/workflows/pages.yml` lint’i, testleri ve tarayıcı doğrulamasını çalıştırır, siteyi derler ve GitHub Pages'e yayımlar. Pull request'lerde yayım adımı atlanır.
 
 İlk kurulumda bir kez: **Settings → Pages → Build and deployment → Source: GitHub Actions**.

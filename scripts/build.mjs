@@ -9,7 +9,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const out = path.join(root, 'dist');
 const MODULES = ['content.js', 'notebook.js', 'slides.js', 'lessons-detail.js', 'conjugations.js', 'conjugation-table.js', 'learning.js'];
 const asClassicScript = file => {
-  const src = readFileSync(path.join(root, file), 'utf8').replace(/^export /gm, '');
+  const src = readFileSync(path.join(root, file), 'utf8').replaceAll(/^export /gm, '');
   if (/^\s*(import|export)\b/m.test(src)) throw new Error(`${file}: unsupported import/export left after build`);
   return src;
 };

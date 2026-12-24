@@ -21,10 +21,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+      - name: Install dev tools
+        run: npm ci
+      - name: Lint
+        run: npm run lint
       - name: Test content
         run: node --test tests/site.test.mjs
       - name: Build site
         run: node scripts/build.mjs
+      - name: Verify in Chrome
+        run: node scripts/verify.mjs
+      - name: Keep verification evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-output
+          path: verify-output
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3

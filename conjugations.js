@@ -20,7 +20,7 @@ export const TENSES=[
 
 const RP=['me','te','se','nos','os','se'];
 const HABER_P=['he','has','ha','hemos','habéis','han'];
-const strip=s=>s.normalize('NFD').replace(/[́]/g,'').normalize('NFC');
+const strip=s=>s.normalize('NFD').replaceAll(/[́]/g,'').normalize('NFC');
 const reflOf=lemma=>/(ar|er|ir|ír)se$/.test(lemma);
 const baseOf=lemma=>reflOf(lemma)?lemma.slice(0,-2):lemma;
 const typeOf=base=>strip(base.slice(-2));
@@ -75,7 +75,7 @@ function subjuntivo(v){
  const base=baseOf(v.lemma),t=typeOf(base),stem=stemOf(base);
  if(SUBJ_FULL[base])return SUBJ_FULL[base].slice();
  const yo=v.present[0].replace(/^(me|te|se|nos|os) /,'');
- let s1=yo.replace(/o$/,'');
+ const s1=yo.replace(/o$/,'');
  const stemChange=/→/.test(v.kind)&&!/yo/.test(v.kind);
  let s2=s1; // nosotros / vosotros kökü
  if(stemChange){
