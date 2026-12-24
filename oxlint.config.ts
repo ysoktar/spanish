@@ -29,12 +29,6 @@ export default defineConfig({
       files: ['app.js'],
       env: { browser: true },
       globals: Object.fromEntries(DATA_GLOBALS.map(name => [name, 'readonly'])),
-      rules: {
-        // Bu adları PR #30 siliyor; o birleşince istisna kaldırılmalı.
-        'no-unused-vars': ['error', { varsIgnorePattern: '^(person|notesFor|slidesFor|notePages|noteCount|renderNotes|renderSlides)$' }],
-        // toast() satırı PR #30'un sildiği satıra bitişik; o birleşince düzeltilip kural açılacak.
-        'unicorn/prefer-dom-node-append': 'off',
-      },
     },
     {
       // page.evaluate() içindeki işlevler tarayıcıda, sitenin genel değişkenleriyle çalışır.

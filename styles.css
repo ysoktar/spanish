@@ -226,6 +226,7 @@ tr:nth-child(even) td { background: color-mix(in srgb,var(--surface-alt) 40%,tra
 .check-row input { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--teal) }
 .model-box { padding: 13px 15px; background: var(--surface-alt); border-radius: 10px; font-size: 13px; line-height: 1.7; white-space: pre-wrap }
 .source-note { padding: 15px 17px; border: 1px dashed var(--border); border-radius: 12px; background: var(--surface-alt); font-size: 12px; color: var(--text-sub) }
+.toast:empty { opacity: 0; pointer-events: none }
 .toast { position: fixed; bottom: 21px; right: 25px; padding: 11px 16px; background: var(--text); color: var(--surface); border-radius: 11px; font-size: 12px; z-index: 100; box-shadow: var(--shadow) }
 .empty { padding: 28px; color: var(--text-sub); text-align: center }
 @media (max-width:1170px) {

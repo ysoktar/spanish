@@ -122,6 +122,7 @@ const journeys = {
     await form.getByRole('button', {name: 'Kontrol et'}).click();
     await form.getByText('Örnek cevapla eşleşti.').waitFor();
     await page.locator('[data-action=mark-next]').click();
+    await page.getByRole('status').getByText('Ders tamamlandı').waitFor();
     await page.waitForFunction(() => location.hash.startsWith('#/lesson/') && !location.hash.endsWith('002-indefinido'));
     assert(await page.evaluate(() => JSON.parse(localStorage.getItem('hola_completed')).includes('002-indefinido')), 'ders tamamlandı olarak saklanmalı');
     await page.reload();

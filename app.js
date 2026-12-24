@@ -10,7 +10,6 @@ const writingDrafts=disk.get('writing',{});
 const checked=disk.get('writingChecks',{});
 const quizHistory=disk.get('quizHistory',[]);
 const state={course:disk.get('course','all'),query:'',verbSearch:'',verbKind:'all',verbSelected:'ser',verbShowAll:false,verbReveal:true,vocabCourse:'all',vocabGroup:'all',vocabSearch:'',vocabHide:false,cardIndex:0,cardFlipped:false,writingSelected:'w4',verbTense:'pres',verbCourse:'all',grammarCourse:'all',grammarSearch:'',grammarMistakes:true,quizMode:'all',quizSession:null,quizFilter:'',quizCount:10};
-const person=['yo','tú','él / ella / usted','nosotros/as','vosotros/as','ellos / ellas / ustedes'];
 function reviewSection(){
  const missed=missedQuestions(questions,quizHistory);
  const title='<div class="section-heading"><h2>Kişisel tekrar</h2></div>';
@@ -30,11 +29,10 @@ const btnLink=(href,label,cls='primary')=>`<a class="btn ${cls}" href="${href}">
 const lower=s=>String(s).toLocaleLowerCase('tr');
 const noteLink=id=>'#/notes/'+encodeURIComponent(id);
 const slideLink=id=>'#/slides/'+encodeURIComponent(id);
-const notesFor=pages=>notebook.filter(n=>n.pages.some(p=>pages.includes(p)));
-const slidesFor=l=>l.course==='002'?slides.filter(x=>x.week===l.week):[];
 const lessonsFor=n=>n.pages?lessons.filter(l=>l.pages.some(p=>n.pages.includes(p))):lessons.filter(l=>l.course==='002'&&l.week===n.week);
 const noteText=n=>[n.title,n.summary,...n.blocks.flatMap(b=>[b.h||'',b.text||'',...(b.head||[]),...(b.rows||[]).flat()])].join(' ');
-function toast(message){$('.toast')?.remove();const el=document.createElement('div');el.className='toast';el.textContent=message;document.body.appendChild(el);setTimeout(()=>el.remove(),2600)}
+// #toast sayfada hep durur (role=status); yalnız metni değişince ekran okuyucu da duyurur.
+function toast(message){const el=$('#toast');clearTimeout(toast.timer);el.textContent=message;toast.timer=setTimeout(()=>{el.textContent=''},2600)}
 function markCurrent(a,on){a.classList.toggle('active',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
 function updateSidebar(){
  $('#sidebar-progress').textContent=`${completed.size}/${lessons.length}`;
@@ -291,7 +289,7 @@ document.addEventListener('scroll',e=>{const el=e.target;if(el&&el.classList&&el
 window.addEventListener('resize',()=>{updateScrollHints();if(menuOpen()&&innerWidth>900)setMenu(false)});
 function navigate(url){location.hash=url;render();window.scrollTo({top:0,behavior:'instant'})}
 function saveDraft(){const el=$('#writing-input');if(el){writingDrafts[state.writingSelected]=el.value;disk.set('writing',writingDrafts)}}
-function copyText(txt){if(navigator.clipboard?.writeText){navigator.clipboard.writeText(txt).then(()=>toast('Kopyalandı')).catch(()=>toast('Kopyalama izni verilmedi'))}else{const input=document.createElement('textarea');input.value=txt;document.body.appendChild(input);input.select();document.execCommand('copy');input.remove();toast('Kopyalandı')}}
+function copyText(txt){if(navigator.clipboard?.writeText){navigator.clipboard.writeText(txt).then(()=>toast('Kopyalandı')).catch(()=>toast('Kopyalama izni verilmedi'))}else{const input=document.createElement('textarea');input.value=txt;document.body.append(input);input.select();document.execCommand('copy');input.remove();toast('Kopyalandı')}}
 function downloadText(name,text){const blob=new Blob([text],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),500)}
 const scrollMode=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
 function setMenu(open,opener){
@@ -368,7 +366,7 @@ $('#theme-toggle').onclick=()=>{const next=document.documentElement.dataset.them
 window.addEventListener('keydown',e=>{const tag0=document.activeElement?.tagName;const s=state.quizSession;if(route()==='practice'&&s&&!s.finished&&!['INPUT','TEXTAREA','SELECT'].includes(tag0)&&!e.metaKey&&!e.ctrlKey){const k=e.key.toLowerCase(),map={a:0,b:1,c:2,d:3,'1':0,'2':1,'3':2,'4':3};if(k in map&&s.answers[s.current]==null){e.preventDefault();answerQuiz(map[k]);return}if(e.key==='Enter'&&s.answers[s.current]!=null){e.preventDefault();nextQuiz();return}}});
 $('#topbar-search').onclick=()=>{navigate('#/search');setTimeout(()=>$('#search-input')?.focus(),30)};
 $('#skip-link').onclick=()=>{$('#app').focus();$('#app').scrollIntoView()};
-const toTop=$('#to-top');toTop.onclick=()=>window.scrollTo({top:0,behavior:scrollMode()});const readBar=document.createElement('div');readBar.id='read-progress';document.body.appendChild(readBar);
+const toTop=$('#to-top');toTop.onclick=()=>window.scrollTo({top:0,behavior:scrollMode()});const readBar=document.createElement('div');readBar.id='read-progress';document.body.append(readBar);
 function updateRead(){const on=route().startsWith('lesson/');readBar.style.display=on?'block':'none';if(!on)return;const max=document.documentElement.scrollHeight-innerHeight;readBar.style.transform=`scaleX(${max>0?Math.min(1,scrollY/max):0})`;for(const box of document.querySelectorAll('.toc-chips,.lesson-side .mini-list')){const chips=[...box.querySelectorAll('a[data-anchor]')];let cur=null;for(const a of chips){const el=document.getElementById(a.dataset.anchor);if(el&&el.getBoundingClientRect().top<210)cur=a}chips.forEach(a=>a.classList.toggle('active',a===cur));if(box.classList.contains('toc-chips')&&cur&&cur!==box._last){box._last=cur;box.scrollTo({left:cur.offsetLeft-box.clientWidth/2+cur.clientWidth/2,behavior:scrollMode()})}}}
 window.addEventListener('scroll',()=>{toTop.classList.toggle('show',window.scrollY>700);updateRead()},{passive:true});window.addEventListener('hashchange',()=>setTimeout(updateRead,50));setTimeout(updateRead,50);
 // Çevrimdışı kullanım: sayfa bir sunucudan açıldıysa service worker kaydedilir.
