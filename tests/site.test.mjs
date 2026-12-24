@@ -144,6 +144,13 @@ test('irregular parts and endings are marked correctly', async () => {
     assert.equal(short(l, m, i, f), want, `${l} ${m} ${f}`);
 });
 
+test('a table mixing affirmative and negative forms is not captioned as one tense', async () => {
+  const {tableHtml} = await import('../conjugation-table.js');
+  const {lessonText} = await import('../lessons-detail.js');
+  assert.ok(!tableHtml(['Mastar', 'tú'], [['cerrar', 'cierra']], String, 'yok').includes('table-caption'));
+  for (const [id, lines] of Object.entries(lessonText)) for (const [i, line] of lines.entries()) if (/^\|.*olumsuz.*\|$/.test(line) && /olumlu/.test(line)) assert.equal(lines[i - 1], '@ yok', id);
+});
+
 test('conjugation engine produces correct forms for every tense', async () => {
   const {verbs} = await import(dataPath);
   const {conjugate, TENSES} = await import(path.join(root, 'conjugations.js'));

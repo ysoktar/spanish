@@ -6,6 +6,7 @@ Fiili arar; kurs, çekim ve türe göre süzer; düzensiz kısmı, eki ve zamiri
 
 - `filter`: arama ve üç seçim kutusu
 - `mark`: kırmızı düzensiz kısım, yeşil ek, mavi zamir, mor haber
+- `views`: “Tek fiil” (zaman başına küçük tablo) ve “Tüm fiiller” (seçilen zaman)
 - `course-gate`: kurs seçilince sonraki kursların çekimleri gizlenir
 
 ## How to get to it (user POV)

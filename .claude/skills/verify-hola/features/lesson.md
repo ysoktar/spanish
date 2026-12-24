@@ -10,12 +10,12 @@ Konu anlatımını okur, Türkçeden İspanyolcaya hatırlama yapar, dersi bitir
 
 ## How to get to it (user POV)
 
-- Ana sayfadaki önerilen ders, Dersler listesi, ders haritası, arama sonucu ya da `#/lesson/<id>`
+- Ana sayfadaki “Kaldığın yer”, Dersler listesi, kenar çubuğundaki ders listesi, arama sonucu ya da `#/lesson/<id>`
 
 ## Driving it with verify.mjs
 
 - `node scripts/verify.mjs --only lesson`
-- Sonuç: "Örnek cevapla eşleşti." görünür; `hola_completed` dersi içerir; yenileyince üst çubuk "1 / …" gösterir.
+- Sonuç: "Örnek cevapla eşleşti." görünür; `hola_completed` dersi içerir; yenileyince kenar çubuğunun altı "1 / …" gösterir.
 
 ## Gotchas
 

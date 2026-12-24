@@ -14,12 +14,11 @@ Türkçe anlatımlı çalışma sitesi: [Siteyi aç](https://ysoktar.github.io/s
 - **Hafta 10:** pretérito perfecto (ya / todavía no, Madrid), pretérito indefinido (düzenli, dönüşlü, zaman belirteçleri) ve düzensiz indefinido fiillerinin beş grubu; slayttaki alıştırmaların cevap anahtarı.
 - **Hafta 11:** Prisma A1 Ünite 12 “Por Andalucía en primavera”: Iria’nın gezi blogu, indefinido biçimlerinin sınıflandırılması, zaman belirteçlerinin sırası ve “¿Qué hiciste el verano pasado?” yazma görevi (örnek metinle).
 - **Son konular (slayt bekleniyor):** nesne zamirleri, işaret sözcükleri, karşılaştırma ve üstünlük; genel dil bilgisine dayanır, slayt gelince güncellenecek.
-- **Fiil çekimleri:** kurs (001–004) ve çekim (10 zaman) seçimi; her çekimin hangi kursta öğretildiği etiketli (İSP 001–004) ve o çekimi anlatan derslere bağlantı; kurs seçilince yalnızca o kursa kadar öğrenilen çekimler gösterilir; fiil kartında seçili fiilin bütün zamanları ve ilk geçtiği ders.
-- **Gramer kuralları:** bütün derslerin kuralları, sık yapılan hataları (✗ → ✓) ve ipuçları tek sayfada; arama, kurs filtresi ve konu dizini.
-- **Telefon:** alt gezinme çubuğu, üst çubukta sayfa adı ve arama, dar ekranda kart görünümüne geçen tablolar, kaydırma ipucu, yukarı dön düğmesi. Ana ekrana eklenebilir (PWA); açılan sayfalar çevrimdışı da açılır.
-- Ders sayfalarında bütün bölüm başlıklarını içeren “Bu derste” şeridi (okunan bölüm vurgulanır), okuma çubuğu, açılır “defter ve slayt örnekleri” kutusu ve “Tamamladım, sonraki derse geç” düğmesi. Ders listesinde haftalara hızlı atlama, hafta başına ilerleme ve sıradaki ders vurgusu.
-- Ana sayfada “kaldığın yerden devam et”, testlerde klavye kısayolları (A–D / 1–4, Enter).
-- Fiil çekimleri, kelime kartları, açıklamalı testler ve paragraf yazma alanı.
+- **Dersler:** kurs seçici (001–004), kurs ilerlemesi, sıradaki ders ve hafta/gruplara atlama. Ders sayfasında bölüm şeridi (telefonda üstte, masaüstünde yanda), okuma çubuğu, bütün örnek cümleler, hatırlama alıştırması ve “Tamamladım, sıradakine geç”.
+- **Fiil çekimleri:** “Tek fiil” görünümü seçilen fiilin her zamanını kendi küçük tablosunda verir; “Tüm fiiller” görünümü seçilen zamanı bütün fiillerle gösterir. Zamanların öğretildiği kurs etiketlidir; kurs seçilince yalnızca o kursa kadar öğrenilen çekimler görünür.
+- **Gramer kuralları:** her konu açılır satırda: kurallar, sık yapılan hatalar (✗ → ✓) ve ipucu. Kurs seçici, bütün kurslarda arama, “Hepsini aç”.
+- **Kelimeler:** konu gruplu liste (Türkçeyi gizleme) ve karıştırılabilen kartlar. **Test:** kurs, ders ya da yanlışlar; klavye kısayolları (A–D / 1–4, Enter). **Yazma:** taslak kendiliğinden kaydedilir.
+- **Telefon:** alt gezinme çubuğu, kaydırınca beliren sayfa adı, dar ekrana sığmayan tablolarda satır kartları. Ana ekrana eklenebilir (PWA); çevrimdışı da açılır.
 - İlerleme, test sonuçları ve yazma taslakları yalnızca tarayıcıda saklanır. Sitenin harici bağlantısı veya izleme kodu yoktur.
 
 ### Yapı
