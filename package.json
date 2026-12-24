@@ -5,6 +5,15 @@
   "scripts": {
     "test": "node --test tests/site.test.mjs",
     "build": "node scripts/build.mjs",
-    "start": "node scripts/build.mjs && python3 -m http.server -d dist 8000"
+    "start": "node scripts/build.mjs && python3 -m http.server -d dist 8000",
+    "lint": "oxlint .",
+    "verify": "node scripts/build.mjs && node scripts/verify.mjs",
+    "check": "npm run lint && npm test && npm run verify"
+  },
+  "devDependencies": {
+    "@cloudflare/oxlint-config": "^0.4.0",
+    "oxlint": "^1.99.0",
+    "playwright-core": "^1.66.1",
+    "tsrs": "^7.1.0"
   }
 }

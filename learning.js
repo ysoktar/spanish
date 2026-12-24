@@ -8,7 +8,7 @@ export function missedQuestions(pool, history){
 }
 
 export function normalizeRecall(text){
- return text.normalize('NFC').toLocaleLowerCase('es').trim().replace(/[¿¡?!.,;:]/g,'').replace(/\s+/g,' ');
+ return text.normalize('NFC').toLocaleLowerCase('es').trim().replaceAll(/[¿¡?!.,;:]/g,'').replaceAll(/\s+/g,' ');
 }
 
 function shuffle(arr){const out=[...arr];for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out}

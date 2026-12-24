@@ -102,12 +102,9 @@ test('every lesson has a detailed explanation and valid linked notes', async () 
   for (const id of ids) assert.ok(linked.has(id), `note ${id} is not shown on any lesson page`);
 });
 
-test('irregular parts and endings are marked correctly', () => {
-  const app = readFileSync(path.join(root, 'app.js'), 'utf8');
-  const code = app.slice(app.indexOf('// Düzensiz kısmı bulma'), app.indexOf('// Tablo bir çekim'));
-  const ctx = vm.createContext({});
-  vm.runInContext(`const E=s=>String(s);${code};this.mark=markIrregular;`, ctx);
-  const short = (l, m, i, f) => ctx.mark(l, m, i, f).replace(/<mark class="irr">(.*?)<\/mark>/g, '[$1]').replace(/<span class="end">(.*?)<\/span>/g, '($1)').replace(/<span class="pron">(.*?)<\/span>/g, '{$1}');
+test('irregular parts and endings are marked correctly', async () => {
+  const mark = await import('../conjugation-table.js');
+  const short = (l, m, i, f) => mark.markIrregular(l, m, i, f).replaceAll(/<mark class="irr">(.*?)<\/mark>/g, '[$1]').replaceAll(/<span class="end">(.*?)<\/span>/g, '($1)').replaceAll(/<span class="pron">(.*?)<\/span>/g, '{$1}');
   const cases = [
     ['hablar', 'pres', 0, 'hablo', 'habl(o)'], ['vivir', 'pres', 3, 'vivimos', 'viv(imos)'],
     ['tener', 'pres', 0, 'tengo', 'ten[g](o)'], ['querer', 'pres', 5, 'quieren', 'qu[ie]r(en)'],
@@ -171,7 +168,7 @@ test('build produces a dist/ that loads in a browser-like context', () => {
   execFileSync(process.execPath, [path.join(root, 'scripts/build.mjs')], {cwd: root});
   new vm.Script(readFileSync(path.join(root, 'app.js'), 'utf8'), {filename: 'app.js'});
   const builtHtml = readFileSync(path.join(root, 'dist/index.html'), 'utf8');
-  for (const f of ['data.js', 'app.js', 'styles.css']) assert.match(builtHtml, new RegExp(`\\./${f.replace('.', '\\.')}\\?v=[0-9a-f]{10}`), `${f} is not cache-busted`);
+  for (const f of ['data.js', 'app.js', 'styles.css']) assert.match(builtHtml, new RegExp(`\\./${f.replace('.', String.raw`\.`)}\\?v=[0-9a-f]{10}`), `${f} is not cache-busted`);
   for (const f of ['index.html', 'app.js', 'styles.css', 'data.js', 'favicon.svg', 'apple-touch-icon.png']) assert.ok(existsSync(path.join(root, 'dist', f)), f);
   const ctx = vm.createContext({});
   vm.runInContext(readFileSync(path.join(root, 'dist/data.js'), 'utf8') + ';this.counts=[lessons.length,notebook.length,slides.length,verbs.length];', ctx);
