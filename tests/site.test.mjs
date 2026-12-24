@@ -185,7 +185,7 @@ test('build produces a dist/ that loads in a browser-like context', () => {
 });
 
 test('all interface routes render and malformed links recover', () => {
-  const node = () => ({style:{}, dataset:{}, classList:{toggle(){},contains(){return false}}, appendChild(){}, addEventListener(){}, querySelectorAll(){return []}});
+  const node = () => ({style:{}, dataset:{}, classList:{toggle(){},contains(){return false}}, append(){}, addEventListener(){}, querySelectorAll(){return []}});
   const nodes = new Map();
   const document = {querySelector(s){if(!nodes.has(s))nodes.set(s,node());return nodes.get(s)}, querySelectorAll(){return []}, addEventListener(){}, createElement:node, body:node(), documentElement:node()};
   const ctx = vm.createContext({document,window:{addEventListener(){},matchMedia(){return {matches:false}}},location:{hash:'',protocol:'file:'},navigator:{},setTimeout(){},URLSearchParams,localStorage:{getItem(){return null},setItem(){}}});
