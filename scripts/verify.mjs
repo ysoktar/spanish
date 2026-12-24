@@ -27,7 +27,7 @@ const browser = await chromium.launch(executablePath ? {executablePath} : {chann
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
 const equal = (got, want, message) => assert(got === want, `${message}: beklenen ${JSON.stringify(want)}, gelen ${JSON.stringify(got)}`);
 const PHONE = {width: 390, height: 844}, NARROW = {width: 320, height: 700}, DESKTOP = {width: 1280, height: 850};
-const PAGES = ['home', 'courses', 'verbs', 'grammar', 'vocab', 'practice', 'writing', 'book', 'lesson/001-presente', 'lesson/002-indefinido', 'lesson/004-subjuntivo'];
+const PAGES = ['home', 'courses', 'verbs', 'grammar', 'vocab', 'practice', 'writing', 'book', 'book?book=A1', 'search', 'lesson/001-presente', 'lesson/002-indefinido', 'lesson/004-subjuntivo'];
 const focused = page => page.evaluate(() => document.activeElement.id || document.activeElement.tagName);
 
 // WCAG 1.4.3: görünen her metnin zeminiyle kontrastı.
@@ -91,7 +91,7 @@ const journeys = {
     await shot(page, 'menu-open');
     await page.keyboard.press('Escape');
     equal(await focused(page), 'open-menu', 'Escape sonrası odak');
-    await page.click('#open-menu-bottom');
+    await page.click('#open-menu');
     await page.locator('.primary-nav').getByRole('link', {name: 'Gramer kuralları'}).click();
     await page.getByRole('heading', {level: 1, name: 'Gramer kuralları'}).waitFor();
     equal(await focused(page), 'app', 'sayfa değişince odak');
@@ -130,27 +130,32 @@ const journeys = {
   },
   async verbs(open) {
     const page = await open('verbs', {viewport: PHONE});
+    await page.getByRole('button', {name: 'Tüm fiiller'}).click();
     for (const id of ['verb-course', 'verb-tense', 'verb-kind']) assert((await page.locator('#' + id).boundingBox()).width >= 140, `${id} seçimi okunamayacak kadar dar`);
     await page.focus('#verb-tense');
     await page.selectOption('#verb-tense', 'subj');
     equal(await focused(page), 'verb-tense', 'seçimden sonra odak kaybolmamalı');
+    assert(await page.locator('.conj-table').getByText('hable', {exact: true}).count() > 0, 'tablo seçilen zamana geçmeli');
+    await page.getByRole('button', {name: 'Tek fiil'}).click();
     await page.fill('#verb-search', 'tener');
     await page.getByRole('heading', {level: 2, name: 'tener', exact: true}).waitFor();
-    equal(await page.locator('.conj-table mark.irr', {hasText: 'g'}).count() > 0, true, 'tenga: düzensiz kısım işaretli');
+    equal(await page.locator('.tense-card mark.irr', {hasText: 'g'}).count() > 0, true, 'tenga: düzensiz kısım işaretli');
     await page.selectOption('#verb-course', '001');
     equal(await page.locator('.verb-detail').getByRole('button', {name: 'Presente de subjuntivo'}).count(), 0, '001 seçiliyken subjuntivo gizli');
     await shot(page, 'verbs-001');
   },
   async 'vocab-writing-search'(open) {
     const page = await open('vocab', {viewport: DESKTOP});
+    await page.getByRole('button', {name: 'Kartlar'}).click();
     await page.locator('.flashcard').press('Enter');
     await page.locator('.answer-word').waitFor();
     await page.getByRole('button', {name: 'Sonraki kart'}).click();
     await page.getByText(/^2 \/ \d+$/).waitFor();
     await page.setViewportSize(PHONE);
     await go(page, 'writing');
-    await page.locator('.writing-item', {hasText: 'Un cuento'}).click();
-    assert(await page.locator('.writing-list').evaluate(el => el.scrollLeft) > 0, 'görev seçince liste başa sarmamalı');
+    const story = await page.locator('#writing-select option', {hasText: 'Un cuento'}).getAttribute('value');
+    await page.selectOption('#writing-select', story);
+    await page.getByRole('heading', {level: 2, name: /Un cuento/}).waitFor();
     await page.setViewportSize(DESKTOP);
     await go(page, 'home');
     await go(page, 'writing');
@@ -163,7 +168,7 @@ const journeys = {
     await page.keyboard.type('gustar');
     await page.getByRole('heading', {level: 1, name: '“gustar”'}).waitFor();
     equal(await focused(page), 'global-search', 'yazarken odak arama kutusunda kalmalı');
-    assert(await page.locator('.outline-card').count() > 0, 'gustar için ders bulunmalı');
+    assert(await page.locator('#app .row').count() > 0, 'gustar için ders bulunmalı');
   },
   async offline(open) {
     const page = await open('home', {viewport: PHONE, serviceWorkers: 'allow'});

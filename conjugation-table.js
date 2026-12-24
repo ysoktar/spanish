@@ -71,6 +71,7 @@ const P_IMP={'tú':0,vosotros:1,vosotras:1,usted:2,ustedes:3};
 const firstWord=t=>String(t).replaceAll('**','').trim().split(/[\s/(]+/)[0].toLowerCase();
 const isEndingHead=h=>/^-(ar|er|ir)\b/.test(String(h).trim());
 function conjInfo(head,rows,forced){
+ if(forced==='yok')return null; // karışık tablo: tek bir çekim adı taşımaz
  const H=head.map(firstWord),R=rows.map(r=>firstWord(r[0]));
  const style=(c,txt)=>{if(/^zamir/i.test(String(head[c]).trim())){const t=String(txt).trim();let m;if(/^(me|te|se|nos|os)$/.test(t))return `<span class="pron">${escapeHtml(t)}</span>`;if((m=t.match(/^(me|te|se|nos|os) (.+)$/)))return `<span class="pron">${escapeHtml(m[1])}</span> ${escapeHtml(m[2])}`;if((m=t.match(/^(.+?)(me|te|se|nos|os)$/))&&/(ar|er|ir|ár|ér|ír|ando|iendo|ándo|iéndo)$/.test(m[1]))return `${escapeHtml(m[1])}<span class="pron">${escapeHtml(m[2])}</span>`;return null}if(isEndingHead(head[c])||(c>0&&/^-[a-záéíóú]+$/.test(String(txt).trim())))return `<span class="end">${escapeHtml(txt)}</span>`;return null};
  // 1) Satırlar şahıs, sütunlar fiil
@@ -93,9 +94,9 @@ function conjInfo(head,rows,forced){
 }
 const TENSE_LABEL={pres:'Presente de indicativo · şimdiki / geniş zaman',imp:'Imperativo afirmativo · olumlu emir',ger:'Gerundio · -arak / estar + gerundio = -yor',impf:'Pretérito imperfecto · -yordu / -ardı (alışkanlık, tasvir)',fut:'Futuro imperfecto · -acak',cond:'Condicional simple · -ardı / -abilir (nezaket, tavsiye)',subj:'Presente de subjuntivo · dilek / istek kipi',impneg:'Imperativo negativo · olumsuz emir (no + subjuntivo)',indef:'Pretérito indefinido · -dı (bitmiş geçmiş)',perf:'Pretérito perfecto · haber + participio (-dı / -mış)'};
 export const tenseCaption=mode=>`<div class="table-caption"><strong>${TENSE_LABEL[mode]}</strong><span class="legend"><mark class="irr">kırmızı</mark> düzensiz kısım · <span class="end">yeşil</span> çekim eki · <span class="pron">mavi</span> dönüşlü zamir${mode==='perf'?' · <span class="aux">mor</span> haber':''}</span></div>`;
-// Ders anlatımı biçimi: "## " başlık, "- " madde, "1. " numaralı adım, "| a | b |" tablo satırı (ilk satır başlık), "! " dikkat kutusu, "**x**" kalın.
+// Ders anlatımı biçimi: "@ pres|…|yok" sonraki tablonun çekimi, "## " başlık, "- " madde, "1. " numaralı adım, "| a | b |" tablo satırı (ilk satır başlık), "! " dikkat kutusu, "**x**" kalın.
 export function tableHtml(head,body,fmt=escapeHtml,forced){
  const info=conjInfo(head,body,forced);
  const stack=!(info&&info.mode)&&head.length<=4&&head.some(Boolean);
- return `${info&&info.mode?tenseCaption(info.mode):''}<div class="table-scroller${stack?' stack':''}"><table${info&&info.mode?' class="conj-lite"':''}>${head.some(Boolean)?`<thead><tr>${head.map(h=>`<th>${fmt(h)}</th>`).join('')}</tr></thead>`:''}<tbody>${body.map((r,ri)=>`<tr>${r.map((c,ci)=>`<td data-label="${escapeHtml(String(head[ci]??'').replaceAll('**',''))}">${(info&&info.cell(ri,ci,c))??fmt(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+ return `${info&&info.mode?tenseCaption(info.mode):''}<div class="table-scroller${stack?' stackable':''}"><table${info&&info.mode?' class="conj-lite"':''}>${head.some(Boolean)?`<thead><tr>${head.map(h=>`<th>${fmt(h)}</th>`).join('')}</tr></thead>`:''}<tbody>${body.map((r,ri)=>`<tr>${r.map((c,ci)=>`<td data-label="${escapeHtml(String(head[ci]??'').replaceAll('**',''))}">${(info&&info.cell(ri,ci,c))??fmt(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }

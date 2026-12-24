@@ -10,7 +10,7 @@ Menü, alt çubuk, arama ve klavyeyle bütün bölümlere ulaşır.
 
 ## How to get to it (user POV)
 
-- Üst çubukta ☰, alt çubukta Menü, klavyede Tab ve `/`
+- Üst çubukta menü düğmesi, alt çubukta beş ana bölüm, klavyede Tab ve `/`
 
 ## Driving it with verify.mjs
 

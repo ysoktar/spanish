@@ -10,7 +10,7 @@ Soru sayısını ve konuyu seçer, cevaplar, açıklamayı okur, yanlışların�
 
 ## How to get to it (user POV)
 
-- Menü ya da alt çubuk → Test; ders sonunda o konunun testi; ana sayfa → Yanlışları tekrar çöz
+- Menü ya da alt çubuk → Test; ders sonunda o konunun testi; ana sayfa → Yanlışları çöz
 
 ## Driving it with verify.mjs
 

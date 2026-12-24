@@ -43,6 +43,14 @@ test('A2 courses 003 and 004 have lessons, at least two questions each, vocabula
   for (const g of vocabulary) for (const w of g.items) assert.ok(w.es && w.tr, `${g.group}: ${JSON.stringify(w)}`);
 });
 
+test('A2 lessons sit in their book unit: units 1-6 are 003, 7-12 are 004', async () => {
+  const {lessons} = await import(dataPath);
+  for (const l of lessons.filter(x => x.course >= '003')) assert.equal(l.course, l.week <= 6 ? '003' : '004', l.id);
+  for (let u = 1; u <= 12; u++) assert.ok(lessons.filter(l => l.course >= '003' && l.week === u).length >= 2, `unit ${u}`);
+  const app = readFileSync(path.join(root, 'app.js'), 'utf8');
+  for (const [, ids] of app.matchAll(/see:\[([^\]]*)\]/g)) for (const [, id] of ids.matchAll(/'([^']+)'/g)) assert.ok(lessons.some(l => l.id === id), id);
+});
+
 test('curriculum covers 001 and all eight weeks of 002', async () => {
   const {lessons, verbs, vocabulary, questions, writingPrompts} = await import(dataPath);
   assert.ok(lessons.filter(x => x.course === '001').length >= 10);
@@ -134,6 +142,13 @@ test('irregular parts and endings are marked correctly', async () => {
     ['hablar', 'fut', 0, 'hablaré', 'hablar(é)'], ['tener', 'fut', 0, 'tendré', '[tendr](é)'], ['hacer', 'fut', 3, 'haremos', '[har](emos)'], ['poder', 'cond', 1, 'podrías', '[podr](ías)'],
     ['hablar', 'subj', 0, 'hable', 'habl(e)'], ['tener', 'subj', 0, 'tenga', 'ten[g](a)'], ['ser', 'subj', 0, 'sea', '[sea]']])
     assert.equal(short(l, m, i, f), want, `${l} ${m} ${f}`);
+});
+
+test('a table mixing affirmative and negative forms is not captioned as one tense', async () => {
+  const {tableHtml} = await import('../conjugation-table.js');
+  const {lessonText} = await import('../lessons-detail.js');
+  assert.ok(!tableHtml(['Mastar', 'tú'], [['cerrar', 'cierra']], String, 'yok').includes('table-caption'));
+  for (const [id, lines] of Object.entries(lessonText)) for (const [i, line] of lines.entries()) if (/^\|.*olumsuz.*\|$/.test(line) && /olumlu/.test(line)) assert.equal(lines[i - 1], '@ yok', id);
 });
 
 test('conjugation engine produces correct forms for every tense', async () => {

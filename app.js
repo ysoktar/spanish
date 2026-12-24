@@ -1,30 +1,49 @@
 /* İspanyolca 001–004 Atlası · yerel tarayıcı uygulaması */
 const COURSES=['001','002','003','004'];
-const courseCls=c=>({'001':'teal','002':'accent','003':'c003','004':'c004'})[c]||'';
-const unitWord=l=>l.course==='001'?'Temel':l.course==='002'?(l.week>=12?'Son konular':'Hafta '+l.week):'Grup '+l.week;
+const courseCls=c=>'c'+c;
 const $=s=>document.querySelector(s);
 const E=escapeHtml;
+const icon=name=>`<svg class="i" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const disk={get(k,f){try{return JSON.parse(localStorage.getItem('hola_'+k))??f}catch{return f}},set(k,v){try{localStorage.setItem('hola_'+k,JSON.stringify(v))}catch{/* depolama kapalı: kaydetmeden devam */}}};
 const completed=new Set(disk.get('completed',[]));
 const writingDrafts=disk.get('writing',{});
 const checked=disk.get('writingChecks',{});
 const quizHistory=disk.get('quizHistory',[]);
-const state={course:disk.get('course','all'),query:'',verbSearch:'',verbKind:'all',verbSelected:'ser',verbShowAll:false,verbReveal:true,vocabCourse:'all',vocabGroup:'all',vocabSearch:'',vocabHide:false,cardIndex:0,cardFlipped:false,writingSelected:'w4',verbTense:'pres',verbCourse:'all',grammarCourse:'all',grammarSearch:'',grammarMistakes:true,quizMode:'all',quizSession:null,quizFilter:'',quizCount:10};
+const state={course:disk.get('course',''),query:'',verbView:'one',verbSearch:'',verbKind:'all',verbSelected:'ser',verbShowAll:false,verbReveal:true,verbTense:'pres',verbCourse:'all',vocabView:'list',vocabCourse:'all',vocabGroup:'all',vocabSearch:'',vocabHide:false,vocabLimit:90,cardIndex:0,cardFlipped:false,cardOrder:null,writingSelected:'',grammarCourse:'',grammarSearch:'',grammarOpen:false,quizMode:'all',quizSession:null,quizFilter:'',quizCount:10};
+const COURSE_INFO={
+ '001':{level:'A1',title:'Temel iletişim',text:'Kendini tanıt, basit cümleler kur.'},
+ '002':{level:'A1',title:'Günlük hayat',text:'Rutinini, planlarını ve geçmişini anlat.'},
+ '003':{level:'A2',title:'Deneyimler',text:'Geçmişi, ilişkileri ve kuralları ifade et.'},
+ '004':{level:'A2',title:'Hikâyeler ve planlar',text:'Olayları anlat, öner, geleceği konuş.'}
+};
 function reviewSection(){
  const missed=missedQuestions(questions,quizHistory);
- const title='<div class="section-heading"><h2>Kişisel tekrar</h2></div>';
- if(!missed.length)return title+ '<div class="card card-pad"><p>'+ (quizHistory.length?'Son cevaplarında yanlış kalan soru yok. Yeni bir testle bilgini pekiştir.':'Önce bir test çöz. Yanlış cevapların burada görünecek.')+'</p><button class="btn primary" data-action="quiz-mode-go" data-id="all">Test çöz</button></div>';
+ if(!missed.length)return '';
  const counts=new Map();
  for(const q of missed)counts.set(q.lesson,(counts.get(q.lesson)||0)+1);
- return title+'<div class="card card-pad"><p>'+missed.length+' soru tekrar bekliyor.</p><ul>'+[...counts].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([id,count])=>'<li><a href="'+pathLink(id)+'">'+E(lessons.find(l=>l.id===id)?.title||id)+'</a> · '+count+' soru</li>').join('')+'</ul><button class="btn primary" data-action="quiz-mode-go" data-id="weak">Yanlışları tekrar çöz</button></div>';
+ const worst=[...counts].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([id,count])=>({l:lessons.find(x=>x.id===id),count})).filter(x=>x.l);
+ return `<section class="section"><div class="section-heading"><h2>${missed.length} yanlışın tekrar bekliyor</h2><button class="btn primary" data-action="quiz-mode-go" data-id="weak">Yanlışları çöz</button></div><div class="card rows">${worst.map(({l,count})=>lessonRow(l,{note:count+' soru'})).join('')}</div></section>`;
 }
 const route=()=>{const r=location.hash.replace(/^#\/?/,'');return r||'home'};
 const safeDecode=value=>{try{return decodeURIComponent(value)}catch{return value}};
 const pathLink=id=>'#/lesson/'+encodeURIComponent(id);
-const groupTitle=l=>l.course==='001'?'TEMELLER · 001':l.course==='002'?(l.week>=12?'SON KONULAR · 002':'HAFTA '+l.week+' · 002'):'KONU GRUBU '+l.week+' · '+l.course;
+const groupTitle=l=>l.course==='001'?'Temel konular':l.course==='002'?(l.week>=12?'Son konular':'Hafta '+l.week):`Grup ${l.week} · ${a2Units[l.week-1].title}`;
+const shortTitle=l=>l.title.replace(/^(Hafta \d+|Ünite \d+|Son konular) · /,'');
+function groupLessons(list){const groups=[];for(const l of list){const key=l.course+groupTitle(l);if(groups.at(-1)?.key!==key)groups.push({key,name:groupTitle(l),course:l.course,lessons:[]});groups.at(-1).lessons.push(l)}return groups}
+const nextLesson=(list=lessons)=>list.find(l=>!completed.has(l.id));
+const currentCourse=()=>COURSES.includes(state.course)?state.course:(nextLesson()||lessons[0]).course;
+function setCourse(c){state.course=c;disk.set('course',c)}
+// Bütün listelerde aynı ders satırı: dersler, kitap haritası, arama, fiil dersleri, tekrar.
+function lessonRow(l,{n='',next=false,note=''}={}){
+ const done=completed.has(l.id);
+ return `<a class="row${done?' is-done':''}${next?' is-next':''}" href="${pathLink(l.id)}"><span class="row-n${n?'':' '+courseCls(l.course)}">${done?icon('check'):n||l.course}</span><span><strong>${E(shortTitle(l))}</strong><span>${note?E(note)+' · ':''}${E(l.subtitle)}</span></span>${icon('next')}</a>`;
+}
+const pageHead=(title,lead='',back='')=>`<div class="page-head">${back}<h1>${title}</h1>${lead?`<p>${lead}</p>`:''}</div>`;
+const segLink=(items,cur,label)=>`<nav class="seg" aria-label="${label}">${items.map(([id,href,text])=>`<a href="${href}" class="${id===cur?'active':''}"${id===cur?' aria-current="true"':''}>${text}</a>`).join('')}</nav>`;
+const segButtons=(items,cur,action,label)=>`<div class="seg" role="group" aria-label="${label}">${items.map(([id,text])=>`<button type="button" class="${id===cur?'active':''}" aria-pressed="${id===cur}" data-action="${action}" data-id="${id}">${text}</button>`).join('')}</div>`;
+const option=(value,text,cur)=>`<option value="${E(value)}"${value===cur?' selected':''}>${E(text)}</option>`;
 const lessonCount=c=>lessons.filter(l=>c==='all'||l.course===c).length;
 const doneCount=c=>lessons.filter(l=>(c==='all'||l.course===c)&&completed.has(l.id)).length;
-const srcBadge=l=>`<span class="pill ${courseCls(l.course)}">İSP ${l.course}</span>${l.course!=='001'?` <span class="pill">${unitWord(l)}</span>`:''}`;
 const btnLink=(href,label,cls='primary')=>`<a class="btn ${cls}" href="${href}">${label}</a>`;
 const lower=s=>String(s).toLocaleLowerCase('tr');
 const noteLink=id=>'#/notes/'+encodeURIComponent(id);
@@ -34,48 +53,47 @@ const noteText=n=>[n.title,n.summary,...n.blocks.flatMap(b=>[b.h||'',b.text||'',
 // #toast sayfada hep durur (role=status); yalnız metni değişince ekran okuyucu da duyurur.
 function toast(message){const el=$('#toast');clearTimeout(toast.timer);el.textContent=message;toast.timer=setTimeout(()=>{el.textContent=''},2600)}
 function markCurrent(a,on){a.classList.toggle('active',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+// Kenar çubuğu: açık bir ders varsa o kursun ders listesini de gösterir.
 function updateSidebar(){
- $('#sidebar-progress').textContent=`${completed.size}/${lessons.length}`;
- document.querySelectorAll('[data-course]').forEach(b=>{const on=b.dataset.course===state.course;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on)});
- const q=state.query.trim().toLocaleLowerCase('tr');
- const items=lessons.filter(l=>(state.course==='all'||l.course===state.course)&&(!q||(l.title+' '+l.subtitle+' '+l.explain).toLocaleLowerCase('tr').includes(q)));
- let html='';let last='';items.forEach((l,i)=>{const g=groupTitle(l);if(g!==last){html+=`<div class="nav-heading">${E(g)}</div>`;last=g}html+=`<a href="${pathLink(l.id)}" data-lesson-link="${E(l.id)}"><span class="lesson-n">${String(i+1).padStart(2,'0')}</span><span>${E(l.title.replace(/^Hafta \d+ · /,''))}</span>${completed.has(l.id)?'<span class="done-dot">✓</span>':''}</a>`});
- $('#lesson-nav').innerHTML=html||'<div class="small muted" style="padding:11px">Eşleşen ders yok.</div>';
- const current=route();document.querySelectorAll('.primary-nav a').forEach(a=>markCurrent(a,a.dataset.nav===(current.startsWith('lesson/')?'courses':current.split(/[/?]/)[0])));
- document.querySelectorAll('[data-lesson-link]').forEach(a=>markCurrent(a,current===pathLink(a.dataset.lessonLink).slice(2)));
+ const current=route(),name=current.split(/[/?]/)[0];
+ const open=name==='lesson'?lessons.find(l=>l.id===safeDecode(current.slice(7))):null;
+ $('#lesson-nav').innerHTML=open?groupLessons(lessons.filter(l=>l.course===open.course)).map(g=>`<h2>${E(g.name)}</h2>`+g.lessons.map(l=>`<a href="${pathLink(l.id)}" data-lesson-link="${E(l.id)}"><span>${E(shortTitle(l))}</span>${completed.has(l.id)?icon('check'):''}</a>`).join('')).join(''):'';
+ document.querySelectorAll('.primary-nav a').forEach(a=>markCurrent(a,a.dataset.nav===(name==='lesson'?'courses':name)));
+ document.querySelectorAll('[data-lesson-link]').forEach(a=>{const on=a.dataset.lessonLink===open?.id;markCurrent(a,on);if(on){const box=$('#lesson-nav');box.scrollTop=a.offsetTop-box.offsetTop-box.clientHeight/3}});
 }
 function renderHome(){
  const last=lessons.find(l=>l.id===disk.get('lastLesson',''));
- const next=last&&!completed.has(last.id)?last:lessons.find(l=>!completed.has(l.id))||lessons[0];
- const done=doneCount('all');
- const courseInfo=[
-  ['001','Temel iletişim','Kendini tanıt, basit cümleler kur.'],
-  ['002','Günlük hayat','Rutinlerini, planlarını ve geçmişini anlat.'],
-  ['003','Deneyimler','A2 düzeyinde geçmişi ve ilişkileri ifade et.'],
-  ['004','Hikâyeler ve planlar','Olayları anlat, önerilerde bulun ve geleceği konuş.']
- ];
- return `<div class="dashboard-head"><div class="eyebrow">İSPANYOLCA 001–004 · A1–A2</div><h1>İspanyolca öğren</h1><p class="lead">Kendi hızında ilerle. Önce anla, sonra hatırlamaya ve kullanmaya çalış.</p></div>
- <section class="start-panel" aria-labelledby="start-heading"><div class="start-copy"><span class="pill teal">Önerilen ders · İSP ${next.course}</span><h2 id="start-heading">${E(next.title)}</h2><p>${E(next.subtitle)}</p>${btnLink(pathLink(next.id),done?'Derse devam et →':'İlk derse başla →')}</div><div class="start-progress"><span>İşaretlenen dersler</span><strong>${done}<small> / ${lessons.length}</small></strong><progress max="${lessons.length}" value="${done}" aria-label="Ders ilerlemesi"></progress><p>Bu cihazda saklanır. Test başarısından ayrıdır.</p></div></section>
- <div class="section-heading"><h2>Öğrenme yolun</h2></div><ol class="learning-path">${courseInfo.map(([id,title,description])=>`<li><a href="#/courses?course=${id}" class="path-course"><span class="path-level">${id}<small>${id<'003'?'A1':'A2'}</small></span><span class="path-copy"><strong>${title}</strong><span>${description}</span></span><span class="path-progress"><span>${doneCount(id)} / ${lessonCount(id)} ders</span><progress max="${lessonCount(id)}" value="${doneCount(id)}" aria-label="İSP ${id} ilerlemesi"></progress></span><span aria-hidden="true">→</span></a></li>`).join('')}</ol>
+ const next=last&&!completed.has(last.id)?last:nextLesson()||lessons[0];
+ const started=Boolean(last)||completed.size>0;
+ return `${pageHead('İspanyolca öğren')}
+ <section class="continue" aria-labelledby="start-heading"><div><p>${started?'Kaldığın yer':'Buradan başla'} · İSP ${next.course} · ${E(groupTitle(next))}</p><h2 id="start-heading">${E(shortTitle(next))}</h2><p>${E(next.subtitle)}</p></div><a class="btn" href="${pathLink(next.id)}">${started?'Devam et':'İlk derse başla'} ${icon('next')}</a></section>
  ${reviewSection()}
- <div class="section-heading"><h2>Bağımsız çalışma</h2></div><div class="tool-list">${[['practice','Test çöz','Bilgini kontrol et ve açıklamaları incele.'],['verbs','Fiil çekimleri','Kökleri, ekleri ve istisnaları karşılaştır.'],['vocab','Kelime kartları','Türkçe karşılıklarını hatırlamaya çalış.'],['writing','Yazma','Kendi cümlelerini oluştur.']].map(([id,title,desc])=>`<a href="#/${id}"><strong>${title}</strong><span>${desc}</span><span aria-hidden="true">→</span></a>`).join('')}</div>
- <details class="source-note spaced"><summary>Kaynaklar ve ders kapsamı</summary><p>A1–A2 müfredatına göre oluşturulan Türkçe açıklamalar ve özgün çalışma içerikleri. Sesli etkinlikler dahil değildir.</p><p><a href="#/book">Kitap haritası</a></p></details>`;
+ <section class="section"><h2>Kurslar</h2><div class="course-grid">${COURSES.map(c=>{const {level,title,text}=COURSE_INFO[c],done=doneCount(c),all=lessonCount(c);return `<a class="card course-card" href="#/courses?course=${c}"><span><span class="pill ${courseCls(c)}">İSP ${c} · ${level}</span></span><strong>${title}</strong><span class="sub">${text}</span><span class="course-card-foot"><progress max="${all}" value="${done}" aria-label="İSP ${c} ilerlemesi"></progress><span>${done} / ${all} ders</span></span></a>`}).join('')}</div></section>
+ <section class="section"><h2>Çalışma araçları</h2><div class="tools">${[['grammar','rules','Gramer kuralları'],['verbs','table','Fiil çekimleri'],['vocab','cards','Kelimeler'],['practice','test','Test çöz'],['writing','pen','Yazma'],['book','map','Kitap haritası']].map(([id,i,title])=>`<a class="card tool" href="#/${id}">${icon(i)}<span>${title}</span></a>`).join('')}</div></section>`;
 }
 function renderCourseList(){
- const requested=new URLSearchParams(route().split('?')[1]).get('course')||state.course;const filter=['all',...COURSES].includes(requested)?requested:'all'; const shown=lessons.filter(l=>filter==='all'||l.course===filter);const groups=[];
- for(const l of shown){const title=groupTitle(l);let g=groups.find(x=>x.name===title);if(!g){g={name:title,lessons:[]};groups.push(g)}g.lessons.push(l)}
- return `<div class="eyebrow">KRONOLOJİK MÜFREDAT</div><h1>Ders anlatımları</h1><p class="lead">İspanyolca 001 ve 002 ile A1’i bitir, 003 ve 004 ile A2’ye geç. Her konunun sonunda örnekler, çekimler ve uygulamalar var.</p><div class="button-row" style="margin:25px 0"><a class="btn ${filter==='all'?'primary':'ghost'} sm" href="#/courses?course=all">Tümü (${lessons.length})</a>${COURSES.map(c=>`<a class="btn ${filter===c?'primary':'ghost'} sm" href="#/courses?course=${c}">${c} (${lessonCount(c)})</a>`).join('')}</div>${(()=>{const nextL=shown.find(l=>!completed.has(l.id));const gid=k=>'grp-'+k;const short=n=>n.replace(/ · 00\d.*$/,'').replace('TEMELLER','Temeller').replace('HAFTA','H').replace('ÜNİTE','Ü').replace('SON KONULAR','Son');
- return `${nextL?`<a class="resume-card" href="${pathLink(nextL.id)}"><span class="pill accent">SIRADAKİ DERS</span><strong>${E(nextL.title)}</strong><span class="small muted">${E(nextL.subtitle)}</span><span class="outline-arrow">→</span></a>`:''}<nav class="group-jump" aria-label="Gruplar">${groups.map((g,k)=>{const d=g.lessons.filter(l=>completed.has(l.id)).length;return `<a href="#${gid(k)}" data-anchor="${gid(k)}" class="${d===g.lessons.length?'done':''}">${E(short(g.name))}${d?` <span>${d}/${g.lessons.length}</span>`:''}</a>`}).join('')}</nav>`+groups.map((g,k)=>{const d=g.lessons.filter(l=>completed.has(l.id)).length;return `<section class="week-group" id="${gid(k)}"><h3>${E(g.name)}<span class="group-progress${d===g.lessons.length?' done':''}">${d}/${g.lessons.length}</span></h3><div class="outline-list">${g.lessons.map(l=>`<a class="outline-card${l===nextL?' is-next':''}${completed.has(l.id)?' is-done':''}" href="${pathLink(l.id)}"><span class="outline-index">${completed.has(l.id)?'✓':String(lessons.indexOf(l)+1).padStart(2,'0')}</span><span class="outline-info">${l===nextL?'<span class="tiny next-tag">SIRADAKİ</span>':''}<strong>${E(l.title)}</strong><span>${E(l.subtitle)}</span></span><span class="outline-arrow">→</span></a>`).join('')}</div></section>`}).join('')})()}`;
+ const requested=new URLSearchParams(route().split('?')[1]).get('course');
+ if(COURSES.includes(requested))setCourse(requested);
+ // Eski ya da bozuk bağlantı (course=all gibi) ilk kursu açar.
+ const course=requested&&!COURSES.includes(requested)?COURSES[0]:currentCourse(),shown=lessons.filter(l=>l.course===course),groups=groupLessons(shown),next=nextLesson(shown);
+ const {level,title}=COURSE_INFO[course],done=doneCount(course);
+ const count=g=>g.lessons.filter(l=>completed.has(l.id)).length;
+ return `${pageHead('Dersler')}${segLink(COURSES.map(c=>[c,'#/courses?course='+c,c]),course,'Kurs')}
+ <section class="card course-bar"><div class="course-bar-top"><div><h2>${title}</h2><p class="sub">İSP ${course} · ${level} · ${done} / ${shown.length} ders bitti</p></div>${next?btnLink(pathLink(next.id),(done?'Sıradaki: ':'Başla: ')+E(shortTitle(next))):'<span class="pill">Kurs tamamlandı</span>'}</div><progress max="${shown.length}" value="${done}" aria-label="Kurs ilerlemesi"></progress></section>
+ ${groups.length>1?`<nav class="jump" aria-label="${course==='002'?'Haftalar':'Gruplar'}">${groups.map((g,k)=>`<a href="#grp-${k}" data-anchor="grp-${k}" class="${count(g)===g.lessons.length?'done':''}" aria-label="${E(g.name)}">${E(k?g.name.replace(/^(Hafta|Grup) (\d+).*/,'$2').replace(' konular',''):g.name.replace(/ · .*/,''))}</a>`).join('')}</nav>`:''}
+ ${groups.map((g,k)=>`<section class="group" id="grp-${k}"><div class="group-head"><h2>${E(g.name)}</h2><span>${count(g)} / ${g.lessons.length}</span></div><div class="card rows">${g.lessons.map(l=>lessonRow(l,{n:String(shown.indexOf(l)+1),next:l===next})).join('')}</div></section>`).join('')}`;
 }
+// "✗ yanlış → ✓ doğru" satırı: yanlış kırmızı ve çizili, doğru yeşil.
+const mistakeHtml=m=>{const [bad,good]=m.split(' → ');return good&&/^✗/.test(bad)?`<span class="g-bad">${inlineMd(bad.replace(/^✗\s*/,''))}</span> → <span class="g-good">${inlineMd(good.replace(/^✓\s*/,''))}</span>`:inlineMd(m)};
 function inlineMd(t){return E(t).replaceAll(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')}
 function explainHtml(l){
  const lines=lessonText[l.id]||[l.explain];let out='',i=0,forcedTense=null,hN=0;
  while(i<lines.length){const t=lines[i];
-  if(t.startsWith('## ')){out+=`<h3 id="b${hN++}">${inlineMd(t.slice(3))}</h3>`;i++;continue}
+  if(t.startsWith('## ')){out+=`<h2 id="b${hN++}">${inlineMd(t.slice(3))}</h2>`;i++;continue}
   if(t.startsWith('@ ')){forcedTense=t.slice(2).trim();i++;continue}
-  if(t.startsWith('! ')){out+=`<div class="hint-box"><strong>Dikkat:</strong> ${inlineMd(t.slice(2))}</div>`;i++;continue}
+  if(t.startsWith('! ')){out+=`<p class="note"><strong>Dikkat:</strong> ${inlineMd(t.slice(2))}</p>`;i++;continue}
   const grab=re=>{const g=[];while(i<lines.length&&re.test(lines[i]))g.push(lines[i++]);return g};
-  if(/^- /.test(t)){out+=`<ul>${grab(/^- /).map(x=>`<li>${inlineMd(x.slice(2))}</li>`).join('')}</ul>`;continue}
+  if(/^- /.test(t)){out+=`<ul>${grab(/^- /).map(x=>`<li>${mistakeHtml(x.slice(2))}</li>`).join('')}</ul>`;continue}
   if(/^\d+\. /.test(t)){out+=`<ol>${grab(/^\d+\. /).map(x=>`<li>${inlineMd(x.replace(/^\d+\. /,''))}</li>`).join('')}</ol>`;continue}
   if(t.startsWith('|')){const rows=grab(/^\|/).map(x=>x.replaceAll(/^\||\|$/g,'').split('|').map(c=>c.trim()));out+=tableHtml(rows[0],rows.slice(1),inlineMd,forcedTense);forcedTense=null;continue}
   out+=`<p>${inlineMd(t)}</p>`;i++}
@@ -83,16 +101,21 @@ function explainHtml(l){
 }
 function lessonToc(l){
  const heads=(lessonText[l.id]||[]).filter(t=>t.startsWith('## ')).map((t,k)=>({id:'b'+k,t:t.slice(3).replaceAll('**','')}));
- return [{id:'aciklama',t:'Konu anlatımı'},...heads,{id:'ornekler',t:'Örnek cümleler'},...(l.table?[{id:'tablo',t:'Tablo'}]:[]),...(lessonNotes(l).length?[{id:'tum-ornekler',t:'Ek örnekler ve uygulamalar'}]:[]),{id:'ders-sonu',t:'Bitir ve devam et'}];
+ return [...(heads.length?heads:[{id:'aciklama',t:'Konu anlatımı'}]),...(l.table?[{id:'tablo',t:'Özet tablo'}]:[]),{id:'ornekler',t:'Örnek cümleler'},...(lessonNotes(l).length?[{id:'tum-ornekler',t:'Ek örnekler'}]:[]),{id:'dene',t:'Kendini dene'}];
 }
+const tocLinks=toc=>toc.map(x=>`<a href="#${x.id}" data-anchor="${x.id}">${E(x.t)}</a>`).join('');
+const tocChips=toc=>`<nav class="lesson-toc" aria-label="Bu sayfadaki bölümler"><div class="toc-chips">${tocLinks(toc)}</div></nav>`;
+const tocSide=(toc,extra='')=>`<aside class="lesson-side"><h2>Bu sayfada</h2><nav aria-label="Bu sayfada">${tocLinks(toc)}</nav>${extra}</aside>`;
+const examplesHtml=rows=>`<ul class="examples">${rows.map(([es,tr])=>`<li><strong lang="es">${E(es)}</strong><span>${E(tr)}</span></li>`).join('')}</ul>`;
+const rulesHtml=(rows,cls='rule-list')=>`<dl class="${cls}">${rows.map(([a,b])=>`<div><dt>${E(a)}</dt><dd>${E(b)}</dd></div>`).join('')}</dl>`;
 function lessonNotes(l){return (lessonSources[l.id]||[]).map(id=>notebook.find(n=>n.id===id)||slides.find(n=>n.id===id)).filter(Boolean)}
 function sourcesHtml(l){
  const materials=lessonNotes(l);
  if(!materials.length)return '';
- return `<section id="tum-ornekler" class="lesson-material"><h2>Ek örnekler ve uygulamalar</h2><p class="sub">Kuralı farklı durumlarda kullan.</p>${materials.flatMap(n=>n.blocks).map((b,i)=>renderBlock(b,i,'uygulama')).join('')}</section>`;
+ return `<section id="tum-ornekler" class="lesson-material"><h2>Ek örnekler</h2>${materials.flatMap(n=>n.blocks).map((b,i)=>renderBlock(b,i,'uygulama')).join('')}</section>`;
 }
 function recallExamples(examples){
- return examples.slice(0,3).map(([es,tr],i)=>`<article class="recall-task"><p class="recall-prompt"><span class="small muted">Örnek ${i+1} · Türkçe</span><strong>${E(tr)}</strong></p><form class="recall-form" data-recall-answer="${E(es)}"><label for="recall-${i}">İspanyolca nasıl söylersin?</label><input class="plain-input" id="recall-${i}" lang="es" autocomplete="off" spellcheck="false" required/><div class="button-row"><button class="btn primary" type="submit">Kontrol et</button><button class="btn ghost" type="button" data-action="recall-reveal">Örnek cevabı gör</button></div><div class="recall-result" role="status"></div><p class="recall-model" hidden><span class="small muted">Örnek cevap</span><strong lang="es">${E(es)}</strong></p></form></article>`).join('');
+ return examples.slice(0,3).map(([es,tr],i)=>`<form class="recall-form recall-task" data-recall-answer="${E(es)}"><label for="recall-${i}">${E(tr)}</label><input class="input" id="recall-${i}" lang="es" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="İspanyolcasını yaz" required/><div class="button-row"><button class="btn primary" type="submit">Kontrol et</button><button class="btn ghost" type="button" data-action="recall-reveal">Cevabı gör</button></div><div class="recall-result" role="status"></div><p class="recall-model" hidden><strong lang="es">${E(es)}</strong></p></form>`).join('');
 }
 function checkRecall(form){
  const input=form.querySelector('input');
@@ -103,11 +126,22 @@ function checkRecall(form){
  form.querySelector('.recall-model').hidden=false;
 }
 function renderLesson(id){
- const l=lessons.find(x=>x.id===id);if(l)disk.set('lastLesson',l.id);if(!l)return `<h1>Ders bulunamadı</h1>${btnLink('#/courses','Derslere dön')}`;
- const idx=lessons.indexOf(l),next=lessons[idx+1],prev=lessons[idx-1];
- return `<div class="breadcrumb"><a href="#/courses">Dersler</a> › <span>İspanyolca ${l.course}</span> › <span>${unitWord(l)}</span></div><div class="lesson-head"><div class="button-row" style="margin-bottom:13px">${srcBadge(l)} ${completed.has(l.id)?'<span class="pill teal">✓ Çalışıldı</span>':''}</div><h1>${E(l.title)}</h1><p class="lead lesson-lead">${E(l.subtitle)}</p></div>${(()=>{const toc=lessonToc(l);return `<nav class="lesson-toc" aria-label="Bu derste"><span class="toc-label">BU DERSTE · ${toc.length}</span><div class="toc-chips">${toc.map(x=>`<a href="#${x.id}" data-anchor="${x.id}">${E(x.t)}</a>`).join('')}</div></nav>`})()}<div class="lesson-layout"><div class="lesson-body"><section class="card section-card" id="aciklama"><div class="label-strong">01 · ANLA</div><h2 style="margin-top:9px">Konuyu öğren</h2>${explainHtml(l)}</section>${lessonText[l.id]?'':`<section class="card section-card" id="kurallar"><div class="label-strong">KURAL + KALIP</div><h2 style="margin-top:9px">Bilmen gerekenler</h2><div class="rule-grid">${l.rules.map(([a,b])=>`<div class="rule-row"><strong>${E(a)}</strong><p>${E(b)}</p></div>`).join('')}</div></section>`}<section class="card section-card" id="ornekler"><div class="label-strong">02 · HATIRLA</div><h2 style="margin-top:9px">Örnek cümleler</h2><p class="sub">Türkçe anlamdan başlayarak İspanyolca üret. Takılırsan örnek cevabı aç.</p>${recallExamples(l.examples)}<details class="recall"><summary>Tüm örnek cümleleri gör</summary>${l.examples.map(([es,tr])=>`<div class="example-row"><div class="example-es" lang="es">${E(es)}</div><div class="example-tr">${E(tr)}</div></div>`).join('')}</details></section>${l.table?`<section class="card section-card" id="tablo"><div class="label-strong">ÇEKİM / KARŞILAŞTIRMA</div><h2 style="margin-top:9px">Tablo</h2>${tableHtml(l.table.headers,l.table.rows,E,l.table.tense)}</section>`:''}${sourcesHtml(l)}<section class="card section-card practice-step"><div class="label-strong">03 · UYGULA</div><h2>Bilgini kullan</h2><p>Notlara bakmadan bu konudan soru çöz. Yanlış yaptığın noktaya geri dön.</p><button class="btn primary" data-action="practice-lesson" data-id="${E(l.id)}">Konu testi →</button></section><div class="hint-box" id="ipucu"><strong>Dikkat:</strong> ${E(l.tip)}</div><section class="card lesson-end" id="ders-sonu"><div class="label-strong">04 · TEKRAR ET</div><h2 style="margin-top:6px">${completed.has(l.id)?'✓ Bu dersi tamamladın':'Bitirdin mi?'}</h2><div class="button-row" style="margin-top:12px">${completed.has(l.id)?`<button class="btn ghost" data-action="mark" data-id="${E(l.id)}">Tamamlandı · geri al</button>`:`<button class="btn teal" data-action="mark-next" data-id="${E(l.id)}" data-next="${next?E(next.id):''}">✓ Tamamladım${next?', sonraki derse geç':''}</button>`}<button class="btn ghost" data-action="practice-lesson" data-id="${E(l.id)}">Bu konudan ${questions.filter(q=>q.lesson===l.id).length||''} soru çöz →</button></div>${next?`<a class="outline-card next-card" href="${pathLink(next.id)}"><span class="outline-index">${completed.has(next.id)?'✓':'→'}</span><span class="outline-info"><span class="tiny muted">SIRADAKİ DERS · ${E(unitWord(next))}</span><strong>${E(next.title)}</strong><span>${E(next.subtitle)}</span></span><span class="outline-arrow">→</span></a>`:''}${prev?`<a class="small prev-link" href="${pathLink(prev.id)}">← Önceki ders: ${E(prev.title)}</a>`:''}</section></div><aside class="lesson-side"><div class="card side-card"><h4>Bu sayfada</h4><div class="mini-list">${lessonToc(l).map(x=>`<a href="#${x.id}" data-anchor="${x.id}">${E(x.t)}</a>`).join('')}</div></div><div class="card side-card"><h4>Pratik</h4><p class="small sub">Bu konudan ${questions.filter(q=>q.lesson===l.id).length} soru var.</p><button class="btn sm ghost" data-action="practice-lesson" data-id="${E(l.id)}">Soru çöz →</button></div></aside></div>`;
+ const l=lessons.find(x=>x.id===id);
+ if(!l)return pageHead('Ders bulunamadı')+btnLink('#/courses','Derslere dön');
+ disk.set('lastLesson',l.id);
+ const idx=lessons.indexOf(l),next=lessons[idx+1],prev=lessons[idx-1],toc=lessonToc(l),done=completed.has(l.id);
+ const count=questions.filter(q=>q.lesson===l.id).length;
+ return `${pageHead(E(shortTitle(l)),E(l.subtitle),`<a class="back" href="#/courses?course=${l.course}">${icon('prev')} İSP ${l.course} · ${E(groupTitle(l))}</a>`)}${tocChips(toc)}
+ <div class="lesson-layout"><div class="lesson-body">
+ <section id="aciklama">${explainHtml(l)}</section>
+ ${lessonText[l.id]?'':`<section id="kurallar"><h2>Kurallar</h2>${rulesHtml(l.rules)}</section>`}
+ ${l.table?`<section id="tablo"><h2>Özet tablo</h2>${tableHtml(l.table.headers,l.table.rows,E,l.table.tense)}</section>`:''}
+ <section id="ornekler"><h2>Örnek cümleler</h2>${examplesHtml(l.examples)}</section>
+ ${sourcesHtml(l)}
+ <section id="dene"><h2>Kendini dene</h2>${recallExamples(l.examples)}<p class="note section"><strong>İpucu:</strong> ${E(l.tip)}</p></section>
+ <section id="ders-sonu"><div class="button-row">${done?`<button class="btn ghost" data-action="mark" data-id="${E(l.id)}">${icon('check')} Tamamlandı, geri al</button>`:`<button class="btn primary" data-action="mark-next" data-id="${E(l.id)}" data-next="${next?E(next.id):''}">${icon('check')} Tamamladım${next?', sıradakine geç':''}</button>`}${count?`<button class="btn ghost" data-action="practice-lesson" data-id="${E(l.id)}">Bu konudan ${count} soru çöz</button>`:''}</div>${next?`<div class="card rows next-card">${lessonRow(next,{note:'Sıradaki ders'})}</div>`:''}${prev?`<a class="prev-link" href="${pathLink(prev.id)}">← Önceki: ${E(shortTitle(prev))}</a>`:''}</section>
+ </div>${tocSide(toc)}</div>`;
 }
-function selectVerb(){return verbs.find(v=>v.lemma===state.verbSelected)||verbs[0]}
 // Fiil sayfası: kurs ayrımı ve zaman seçimi.
 const P6=['yo','tú','él / ella / usted','nosotros/as','vosotros/as','ellos / ustedes'],P4=['tú','vosotros/as','usted','ustedes'];
 const tensePersons=t=>t==='ger'?['gerundio']:t==='imp'||t==='impneg'?P4:P6;
@@ -118,8 +152,8 @@ const tenseAllowed=t=>state.verbCourse==='all'||state.verbShowAll||tenseCourse(t
 const curTense=()=>tenseAllowed(state.verbTense)?state.verbTense:'pres';
 const tenseLessons=t=>(TENSE_LESSONS[t]||[]).map(id=>lessons.find(l=>l.id===id)).filter(Boolean);
 const tenseCourse=t=>tenseLessons(t)[0]?.course||'001';
-const tenseTag=t=>`<span class="pill ${courseCls(tenseCourse(t))} tense-tag">İSP ${tenseCourse(t)}</span>`;
-const tenseLessonBox=t=>{const ls=tenseLessons(t);if(!ls.length)return '';return `<div class="card tense-lessons"><div class="label-strong">${E(tenseInfo(t).name.toUpperCase())} · BU ÇEKİMİN DERSLERİ</div><div class="tense-lesson-links">${ls.map(l=>`<a class="outline-card" href="${pathLink(l.id)}"><span class="outline-index">${completed.has(l.id)?'✓':l.course}</span><span class="outline-info"><strong>${E(l.title)}</strong><span>${E(l.subtitle)}</span></span><span class="outline-arrow">→</span></a>`).join('')}</div></div>`};
+const tenseTag=t=>`<span class="pill ${courseCls(tenseCourse(t))}">${tenseCourse(t)}</span>`;
+const tenseLessonLinks=t=>`<p class="lesson-links"><span class="sub">Bu çekimin dersleri:</span>${tenseLessons(t).map(l=>`<a class="link" href="${pathLink(l.id)}">${E(shortTitle(l))}</a>`).join('')}</p>`;
 function markForm(v,t,i,f){if(!state.verbReveal)return '••••';if(t==='perf')return markPerfect(v.lemma,f)??E(f);if(t==='impneg')return markNegative(v.lemma,i,f)??E(f);return markIrregular(v.lemma,t,i,f)}
 // Fiilin derslerde ilk geçtiği yer (dersler 001 → 004 sırasıyla taranır).
 const lessonPlainText=l=>[l.title,l.subtitle,l.explain,...l.rules.flat(),...l.examples.flat(),...(l.table?[...l.table.headers,...l.table.rows.flat()]:[]),...(lessonText[l.id]||[])].join(' ').toLowerCase();
@@ -131,39 +165,51 @@ function verbFirstLesson(v){
  return v._first=hit;
 }
 const verbCourse=v=>verbFirstLesson(v)?.course||(/dönüşlü|→|özel/.test(v.kind)?'002':'001');
-function verbTables(list){
- if(!list.length)return '';
- const t=curTense(),info=tenseInfo(t),heads=tensePersons(t);
- const kinds=[...new Set(list.map(v=>v.kind))];
- const lemmaCell=v=>`<td class="sticky-col"><button class="link-btn" data-action="verb-select" data-id="${E(v.lemma)}" lang="es">${E(v.lemma)}</button><span class="tiny muted">${E(v.tr)} · ${verbCourse(v)}</span></td>`;
- const row=v=>{const f=conjugate(v,t);return `<tr>${lemmaCell(v)}${t==='perf'?`<td lang="es">${state.verbReveal?markIrregular(v.lemma,'part',0,participle(v.lemma)):'••••'}</td>`:''}${heads.map((_,i)=>`<td lang="es">${f[i]!=null?markForm(v,t,i,f[i]):'—'}</td>`).join('')}</tr>`};
- const cols=heads.length+1+(t==='perf'?1:0);
- const body=kinds.map(k=>`<tr class="group-row"><td colspan="${cols}">${E(k)}</td></tr>${list.filter(v=>v.kind===k).map(row).join('')}`).join('');
- return `<div class="section-heading" id="cekim-tablosu"><h2>${E(info.name)} · ${E(info.tr)}</h2><span class="button-row">${tenseTag(t)}<span class="pill">${list.length} fiil</span></span></div>${tenseLessonBox(t)}<p class="small sub"><mark class="irr">Kırmızı</mark> harfler düzensiz kısımdır (fiil düzenli olsaydı alacağı biçimden farklı olanlar), <span class="end">yeşil</span> kısım çekim eki, <span class="pron">mavi</span> kısım dönüşlü zamirdir. Yukarıdaki kurs, çekim, tür ve arama seçimleri bu tabloyu süzer; fiile tıklayınca ayrıntısı açılır.</p>${tenseCaption(t)}<div class="table-scroller"><table class="conj-table"><thead><tr><th class="sticky-col">Fiil</th>${t==='perf'?'<th>participio</th>':''}${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+const COLOR_KEY='<p class="legend-line"><mark class="irr">Kırmızı</mark> düzensiz kısım, <span class="end">yeşil</span> çekim eki, <span class="pron">mavi</span> dönüşlü zamir, <span class="aux">mor</span> haber.</p>';
+const participleCell=v=>state.verbReveal?markIrregular(v.lemma,'part',0,participle(v.lemma)):'••••';
+// Bir zaman, bütün fiiller.
+function verbTable(list){
+ const t=curTense(),info=tenseInfo(t),heads=tensePersons(t),perf=t==='perf',cols=heads.length+1+(perf?1:0);
+ const row=v=>{const f=conjugate(v,t);return `<tr><td class="sticky-col"><button class="link-btn" data-action="verb-open" data-id="${E(v.lemma)}" lang="es">${E(v.lemma)}</button><span>${E(v.tr)}</span></td>${perf?`<td lang="es">${participleCell(v)}</td>`:''}${heads.map((_,i)=>`<td lang="es">${f[i]!=null?markForm(v,t,i,f[i]):'—'}</td>`).join('')}</tr>`};
+ const body=[...new Set(list.map(v=>v.kind))].map(k=>`<tr class="group-row"><td colspan="${cols}"><span>${E(k)}</span></td></tr>${list.filter(v=>v.kind===k).map(row).join('')}`).join('');
+ return `<div class="section-heading" id="cekim-tablosu"><div><h2>${E(info.name)}</h2><p class="sub">${E(info.tr)} · ${list.length} fiil</p></div>${revealButton()}</div>${tenseLessonLinks(t)}${COLOR_KEY}<div class="table-scroller"><table class="conj-table"><thead><tr><th class="sticky-col">Fiil</th>${perf?'<th>participio</th>':''}${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
+const revealButton=()=>`<button class="btn ghost" data-action="verb-reveal">${state.verbReveal?'Çekimleri gizle':'Çekimleri göster'}</button>`;
+// Bir fiil, bütün zamanlar: her zaman kendi küçük tablosunda.
 function verbChart(v){
- const personT=TENSES.filter(x=>x.persons===6&&tenseAllowed(x.id)),impT=TENSES.filter(x=>x.persons===4&&tenseAllowed(x.id));
- const rowCls=id=>id===curTense()?' class="row-selected"':'';
- const tenseCell=x=>`<td class="sticky-col"><button class="link-btn" data-action="verb-tense" data-id="${x.id}">${E(x.name)}</button> ${tenseTag(x.id)}<span class="tiny muted">${E(x.tr)}</span></td>`;
- const t1=`<div class="table-scroller"><table class="conj-table"><thead><tr><th class="sticky-col">Zaman</th>${P6.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${personT.map(x=>{const f=conjugate(v,x.id);return `<tr${rowCls(x.id)}>${tenseCell(x)}${f.map((form,i)=>`<td lang="es">${markForm(v,x.id,i,form)}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`;
- const t2=!impT.length?'':`<div class="table-scroller"><table class="conj-table"><thead><tr><th class="sticky-col">Emir</th>${P4.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${impT.map(x=>{const f=conjugate(v,x.id);return `<tr${rowCls(x.id)}>${tenseCell(x)}${P4.map((_,i)=>`<td lang="es">${f[i]!=null?markForm(v,x.id,i,f[i]):'—'}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`;
- const g=conjugate(v,'ger')[0];
+ const card=(title,tr,tag,rows)=>`<section class="card tense-card"><header><div>${title}<span>${E(tr)}</span></div>${tag}</header><table><tbody>${rows}</tbody></table></section>`;
+ const line=(person,html)=>`<tr><th scope="row">${E(person)}</th><td lang="es">${html}</td></tr>`;
+ const cards=TENSES.filter(x=>x.id!=='ger'&&tenseAllowed(x.id)).map(x=>{const f=conjugate(v,x.id);return card(`<button class="link-btn" data-action="verb-tense" data-id="${x.id}">${E(x.name)}</button>`,x.tr,tenseTag(x.id),tensePersons(x.id).map((h,i)=>line(h,f[i]!=null?markForm(v,x.id,i,f[i]):'—')).join(''))});
+ if(tenseAllowed('ger'))cards.push(card('<strong>Gerundio ve participio</strong>','-arak / -mış biçimleri',tenseTag('ger'),line('gerundio',markForm(v,'ger',0,conjugate(v,'ger')[0]))+line('participio',participleCell(v))));
  const hidden=TENSES.filter(x=>!tenseAllowed(x.id));
- return `<div class="label-strong" style="margin:14px 0 6px">${hidden.length?'İSP '+state.verbCourse+' SONUNA KADAR ÖĞRENİLEN ÇEKİMLER':'BU FİİLİN BÜTÜN ZAMANLARI'} · zaman adına tıklayınca alttaki tablo o zamana geçer</div>${t1}${t2}${tenseAllowed('ger')?`<div class="grid grid-2" style="margin-top:12px"><div class="verb-cell${curTense()==='ger'?' row-selected':''}"><div class="label-strong"><button class="link-btn" data-action="verb-tense" data-id="ger">GERUNDIO</button> · -arak / -yor ${tenseTag('ger')}</div><h3 lang="es" style="margin-top:9px">${markForm(v,'ger',0,g)}</h3></div><div class="verb-cell"><div class="label-strong">PARTICIPIO · -mış (haber ile)</div><h3 lang="es" style="margin-top:9px">${state.verbReveal?markIrregular(v.lemma,'part',0,participle(v.lemma)):'••••'}</h3></div></div>`:''}${hidden.length?`<p class="small sub" style="margin-top:10px">İSP ${state.verbCourse} seçili olduğu için sonraki kurslarda öğrenilecek ${hidden.length} çekim gizlendi: ${hidden.map(x=>E(x.name)+' ('+tenseCourse(x.id)+')').join(', ')}. <button class="link-btn" data-action="verb-showall">Hepsini göster</button></p>`:''}`;
+ return `${COLOR_KEY}<div class="tense-grid">${cards.join('')}</div>${hidden.length?`<p class="section sub">İSP ${state.verbCourse} seçili, sonraki kurslardaki ${hidden.length} çekim gizli. <button class="link-btn link" data-action="verb-showall">Hepsini göster</button></p>`:''}`;
 }
 function renderVerbs(){
- const q=lower(state.verbSearch);
+ const q=lower(state.verbSearch),table=state.verbView==='table';
  const filtered=verbs.filter(v=>(state.verbCourse==='all'||verbCourse(v)===state.verbCourse)&&(state.verbKind==='all'||v.kind.includes(state.verbKind))&&lower(v.lemma+' '+v.tr+' '+v.kind).includes(q));
- const v=filtered.find(x=>x.lemma===state.verbSelected)||filtered[0]||selectVerb();
- const first=verbFirstLesson(v);
- const opt=(val,txt,cur)=>`<option value="${val}" ${cur===val?'selected':''}>${E(txt)}</option>`;
- return `<div class="eyebrow">6 ŞAHIS · ${TENSES.length} ÇEKİM · İSP 001–004</div><h1>Fiil çekimleri</h1><p class="lead">Kursa ve çekime göre süz, fiili seç. Kart, seçili fiilin bütün zamanlarını gösterir; alttaki tablo filtrelenen fiillerin seçili zamandaki çekimidir.</p><div class="toolbar"><label class="wide"><span class="form-label">Fiil veya Türkçe anlam ara</span><input class="plain-input" id="verb-search" value="${E(state.verbSearch)}" placeholder="ör. dormir, yatmak, çalışmak…" /></label><label><span class="form-label">Kurs</span><select class="plain-select" id="verb-course">${opt('all','Tüm kurslar',state.verbCourse)}${COURSES.map(c=>opt(c,'İSP '+c+' ('+verbs.filter(x=>verbCourse(x)===c).length+')',state.verbCourse)).join('')}</select></label><label><span class="form-label">Çekim</span><select class="plain-select" id="verb-tense">${COURSES.map(c=>{const ts=TENSES.filter(x=>tenseCourse(x.id)===c&&tenseAllowed(x.id));return ts.length?`<optgroup label="İSP ${c}">${ts.map(x=>opt(x.id,x.name+' · '+c,curTense())).join('')}</optgroup>`:''}).join('')}</select></label><label><span class="form-label">Fiil türü</span><select class="plain-select" id="verb-kind">${opt('all','Tüm fiiller',state.verbKind)}${['düzenli','düzensiz','yo','e→ie','o→ue','e→i','dönüşlü','özel yapı'].map(x=>opt(x,x,state.verbKind)).join('')}</select></label></div><div class="verb-grid"><div class="card verb-list">${filtered.length?filtered.map(x=>`<button class="verb-choice ${x.lemma===v.lemma?'active':''}" data-action="verb-select" data-id="${E(x.lemma)}"><span>${E(x.lemma)} <span class="pill ${courseCls(verbCourse(x))}" style="font-size:9px;padding:1px 6px">${verbCourse(x)}</span></span><small>${E(x.tr)}</small></button>`).join(''):'<div class="empty">Eşleşen fiil yok.</div>'}</div><div class="card verb-detail"><div class="button-row" style="justify-content:space-between"><div><div class="verb-type">${E(v.kind)} · İSP ${verbCourse(v)}</div><h2 lang="es">${E(v.lemma)}</h2><p class="sub">${E(v.tr)}</p>${first?`<p class="small">İlk geçtiği ders: <a href="${pathLink(first.id)}">${E(first.title)}</a></p>`:''}</div><button class="btn sm ghost" data-action="verb-reveal">${state.verbReveal?'Çekimleri gizle':'Çekimleri göster'}</button></div>${verbChart(v)}${v.kind.includes('özel')?'<p class="hint-box" style="margin-top:14px">Gustar/doler ve benzerlerinde pratikte me/te/le/nos/os/les + gusta(n)/duele(n) yapısı kullanılır; tablodaki biçimler fiilin kendi çekimidir.</p>':''}</div></div>${verbTables(filtered)}`;
+ const v=filtered.find(x=>x.lemma===state.verbSelected)||filtered[0],first=v&&verbFirstLesson(v);
+ const tenseSelect=`<label class="field"><span>Zaman</span><select class="input" id="verb-tense">${COURSES.map(c=>{const ts=TENSES.filter(x=>tenseCourse(x.id)===c&&tenseAllowed(x.id));return ts.length?`<optgroup label="İSP ${c}">${ts.map(x=>option(x.id,x.name,curTense())).join('')}</optgroup>`:''}).join('')}</select></label>`;
+ const one=()=>`<div class="verb-layout"><div class="card verb-list" role="group" aria-label="Fiiller">${filtered.map(x=>`<button class="verb-choice ${x===v?'active':''}" aria-pressed="${x===v}" data-action="verb-select" data-id="${E(x.lemma)}"><strong lang="es">${E(x.lemma)}</strong><span>${E(x.tr)}</span></button>`).join('')}</div><div class="verb-detail"><div class="verb-head"><div><h2 lang="es">${E(v.lemma)}</h2><p>${E(v.tr)} <span class="sub">· ${E(v.kind)}</span></p>${first?`<p class="small sub">İlk geçtiği ders: <a class="link" href="${pathLink(first.id)}">${E(shortTitle(first))}</a></p>`:''}</div>${revealButton()}</div>${v.kind.includes('özel')?'<p class="note" style="margin-bottom:16px"><strong>Dikkat:</strong> gustar, doler gibi fiiller me/te/le/nos/os/les + gusta(n)/duele(n) kalıbıyla kullanılır; aşağıdakiler fiilin kendi çekimidir.</p>':''}${verbChart(v)}</div></div>`;
+ return `${pageHead('Fiil çekimleri')}${segButtons([['one','Tek fiil'],['table','Tüm fiiller']],state.verbView,'verb-view','Görünüm')}
+ <div class="toolbar"><label class="field wide"><span>Fiil ya da Türkçesi</span><input type="search" class="input" id="verb-search" value="${E(state.verbSearch)}" placeholder="dormir, yatmak…" autocomplete="off" /></label>${table?tenseSelect:''}<label class="field"><span>Kurs</span><select class="input" id="verb-course">${option('all','Tüm kurslar',state.verbCourse)}${COURSES.map(c=>option(c,'İSP '+c,state.verbCourse)).join('')}</select></label><label class="field"><span>Fiil türü</span><select class="input" id="verb-kind">${option('all','Tüm türler',state.verbKind)}${['düzenli','düzensiz','yo','e→ie','o→ue','e→i','dönüşlü','özel yapı'].map(x=>option(x,x,state.verbKind)).join('')}</select></label></div>
+ ${!v?'<div class="card empty">Eşleşen fiil yok. Aramayı ya da süzgeçleri değiştir.</div>':table?verbTable(filtered):one()}`;
 }
 function wordPool(){return vocabulary.filter(g=>(state.vocabCourse==='all'||g.course===state.vocabCourse)&&(state.vocabGroup==='all'||g.group===state.vocabGroup)).flatMap(g=>g.items.map(w=>({...w,group:g.group,course:g.course}))).filter(w=>(w.es+' '+w.tr).toLocaleLowerCase('tr').includes(state.vocabSearch.toLocaleLowerCase('tr')))}
+// Karıştırılmış kart sırası, havuz değişince kendiliğinden bozulmasın diye sözcük anahtarıyla tutulur.
+function cardPool(){const pool=wordPool();if(!state.cardOrder)return pool;return pool.map(w=>[state.cardOrder.get(w.es+w.tr)??0,w]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}
 function renderVocab(){
- const pool=wordPool();const groups=vocabulary.filter(g=>state.vocabCourse==='all'||g.course===state.vocabCourse);
- const n=pool.length;if(state.cardIndex>=n)state.cardIndex=0;const cur=pool[state.cardIndex];
- return `<div class="eyebrow">İSPANYOLCA ↔ TÜRKÇE</div><h1>Kelime sözlüğü</h1><p class="lead">${vocabulary.length} konu grubu. Türkçe çevirileri görünür tutabilir, gizleyebilir ya da tek tek kartlarla tekrar edebilirsin.</p><div class="toolbar"><label><span class="form-label">Kurs</span><select id="vocab-course" class="plain-select"><option value="all">Tüm kurslar</option><option value="001" ${state.vocabCourse==='001'?'selected':''}>İspanyolca 001</option><option value="002" ${state.vocabCourse==='002'?'selected':''}>İspanyolca 002</option>${['003','004'].filter(c=>vocabulary.some(g=>g.course===c)).map(c=>`<option value="${c}" ${state.vocabCourse===c?'selected':''}>İspanyolca ${c}</option>`).join('')}</select></label><label><span class="form-label">Kelime grubu</span><select id="vocab-group" class="plain-select"><option value="all">Tüm kategoriler</option>${groups.map(g=>`<option ${state.vocabGroup===g.group?'selected':''} value="${E(g.group)}">${E(g.group)} (${g.items.length})</option>`).join('')}</select></label><label class="wide"><span class="form-label">Ara</span><input id="vocab-search" class="plain-input" value="${E(state.vocabSearch)}" placeholder="ör. zanahoria / havuç" /></label></div><div class="button-row" style="justify-content:space-between;margin-bottom:20px"><div><strong>${n}</strong> <span class="small sub">kelime / kalıp</span></div><button class="btn sm ghost" data-action="vocab-hide">${state.vocabHide?'Türkçeyi göster':'Türkçeyi gizle'}</button></div>${n?`<div class="grid grid-2" style="align-items:start"><div><div class="label-strong" style="margin-bottom:10px">EZBER KARTI · KARTA TIKLA</div><button class="flashcard" data-action="card-flip" style="width:100%"><div>${state.cardFlipped?`<div class="answer-word">${E(cur.tr)}</div><span class="small">${E(cur.es)}</span>`:`<div class="main-word" lang="es">${E(cur.es)}</div><span class="small">Anlamını görmek için çevir</span>`}</div></button><div class="flashcards-controls"><button class="btn sm ghost" data-action="card-prev" aria-label="Önceki kart">←</button><span class="small">${state.cardIndex+1} / ${n}</span><button class="btn sm ghost" data-action="card-next" aria-label="Sonraki kart">→</button></div><p class="small muted" style="text-align:center">Konu: ${E(cur.group)}</p></div><div class="vocab-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${pool.slice(0,80).map(w=>`<div class="vocab-item ${state.vocabHide?'hidden-tr':''}" tabindex="0"><strong lang="es">${E(w.es)}</strong><span>${E(w.tr)}</span></div>`).join('')}</div></div>${n>80?`<p class="small muted spaced">İlk 80 eşleşme gösteriliyor. Daha fazlası için bir kategori seç veya arama yap.</p>`:''}`:'<div class="card empty">Eşleşen kelime yok. Filtreleri temizle.</div>'}`;
+ const pool=cardPool(),n=pool.length,groups=vocabulary.filter(g=>state.vocabCourse==='all'||g.course===state.vocabCourse);
+ if(state.cardIndex>=n)state.cardIndex=0;
+ const cur=pool[state.cardIndex];
+ const list=()=>{
+  const shown=wordPool().slice(0,state.vocabLimit),byGroup=new Map();
+  for(const w of shown)byGroup.set(w.group,[...(byGroup.get(w.group)||[]),w]);
+  return `<div class="button-row between"><span class="sub">${n} kelime ve kalıp</span><button class="btn ghost" data-action="vocab-hide" aria-pressed="${state.vocabHide}">${state.vocabHide?'Türkçeyi göster':'Türkçeyi gizle'}</button></div><div class="${state.vocabHide?'hide-tr':''}">${[...byGroup].map(([name,ws])=>`<section class="group"><div class="group-head"><h2>${E(name)}</h2></div><div class="vocab-grid">${ws.map(w=>`<div class="word"${state.vocabHide?' tabindex="0"':''}><strong lang="es">${E(w.es)}</strong><span>${E(w.tr)}</span></div>`).join('')}</div></section>`).join('')}</div>${n>shown.length?`<p class="section" style="text-align:center"><button class="btn ghost" data-action="vocab-more">Daha fazla göster (${n-shown.length} kaldı)</button></p>`:''}`;
+ };
+ const card=()=>`<div class="card-stage"><button class="flashcard" data-action="card-flip">${state.cardFlipped?`<span class="answer-word">${E(cur.tr)}</span><span class="sub" lang="es">${E(cur.es)}</span>`:`<span class="main-word" lang="es">${E(cur.es)}</span><span class="sub">Türkçesi için dokun</span>`}</button><div class="card-controls"><button class="btn ghost" data-action="card-prev" aria-label="Önceki kart">${icon('prev')}</button><span>${state.cardIndex+1} / ${n}</span><button class="btn primary" data-action="card-next" aria-label="Sonraki kart">${icon('next')}</button></div><div class="button-row between"><span class="small sub">${E(cur.group)}</span><button class="btn ghost" data-action="card-shuffle">${icon('shuffle')} ${state.cardOrder?'Sıraya diz':'Karıştır'}</button></div></div>`;
+ return `${pageHead('Kelimeler')}${segButtons([['list','Liste'],['cards','Kartlar']],state.vocabView,'vocab-view','Görünüm')}
+ <div class="toolbar"><label class="field wide"><span>Kelime ara</span><input type="search" id="vocab-search" class="input" value="${E(state.vocabSearch)}" placeholder="zanahoria, havuç…" autocomplete="off" /></label><label class="field"><span>Kurs</span><select id="vocab-course" class="input">${option('all','Tüm kurslar',state.vocabCourse)}${COURSES.map(c=>option(c,'İSP '+c,state.vocabCourse)).join('')}</select></label><label class="field"><span>Konu</span><select id="vocab-group" class="input">${option('all','Tüm konular',state.vocabGroup)}${groups.map(g=>option(g.group,`${g.group} (${g.items.length})`,state.vocabGroup)).join('')}</select></label></div>
+ ${!n?'<div class="card empty">Eşleşen kelime yok. Aramayı ya da süzgeçleri değiştir.</div>':state.vocabView==='cards'?card():list()}`;
 }
 function questionsForMode(){
  if(state.quizFilter)return questions.filter(q=>q.lesson===state.quizFilter);
@@ -193,60 +239,104 @@ function retryQuiz(){
 }
 function renderQuiz(){
  const s=state.quizSession;
- if(!s){const pool=questionsForMode();return `<div class="eyebrow">KENDİNİ DENE · AÇIKLAMALI SORULAR</div><h1>Test merkezi</h1><p class="lead">Soru seç, cevap ver, nedenini Türkçe öğren. “Kişisel tekrar” önceki denemelerde yanlış yaptığın sorulara öncelik verir.</p><div class="grid grid-2 spaced"><div class="card quiz-intro"><div class="label-strong">KONULAR</div><div class="pill-switch">${[['weak','Kişisel tekrar'],...COURSES.map(c=>[c,'İspanyolca '+c]),['all','Tüm konular']].map(([key,v])=>`<button class="${state.quizMode===key&&!state.quizFilter?'active':''}" aria-pressed="${state.quizMode===key&&!state.quizFilter}" data-action="quiz-mode" data-id="${key}">${v}</button>`).join('')}</div><div class="small sub">${state.quizFilter?'Tek konuluk çalışma: '+E(lessons.find(l=>l.id===state.quizFilter)?.title||''):E(pool.length?pool.length+' sorudan seçim yapılacak.':'Tekrar bekleyen soru yok. Başka bir konu seç.')}</div><label><span class="form-label">Soru sayısı</span><select id="quiz-count" class="plain-select"><option value="5" ${state.quizCount===5?'selected':''}>5 soru</option><option value="10" ${state.quizCount===10?'selected':''}>10 soru</option><option value="15" ${state.quizCount===15?'selected':''}>15 soru</option><option value="20" ${state.quizCount===20?'selected':''}>20 soru</option></select></label><button class="btn primary" data-action="quiz-start" ${pool.length?'':'disabled'}>Başlat →</button></div><div class="card card-pad"><div class="label-strong">NASIL ÇALIŞIYOR?</div><h3 style="margin-top:10px">Hata yaparak öğren</h3><p class="sub small">Her soruda dört seçenek var. Seçtikten sonra doğru cevabı ve açıklamasını görürsün. Sonuçların bu cihazda saklanır.</p><div class="hint-box">Yanlışların varsa tekrar havuzuna alınır. Doğru cevapladığın sorular tekrar listesinden çıkar.</div>${quizHistory.length?`<h4 class="spaced">Son denemelerin</h4>${quizHistory.slice(0,4).map(x=>`<p class="small sub">${new Date(x.date).toLocaleDateString('tr-TR')} · ${x.correct}/${x.total}</p>`).join('')}`:''}</div></div>`}
- if(s.finished){const correct=s.items.filter((q,i)=>s.answers[i]===q.answer).length;return `<div class="eyebrow">DENEME SONUCU</div><h1>Sonuçların</h1><div class="card card-pad"><div class="result-box"><div class="score-big">${correct}<span>/${s.items.length}</span></div><div><h3>${correct===s.items.length?'Tüm cevaplar doğru!':correct>=s.items.length*.7?'İyi gidiyorsun.':'Biraz daha tekrar edelim.'}</h3><p class="sub">Yanlışları aşağıda bulabilirsin. Özellikle yanlışlarının açıklamasını yeniden oku.</p></div></div><div class="score-list spaced">${s.items.map((q,i)=>`<span class="${s.answers[i]===q.answer?'ok':'bad'}">${i+1} ${s.answers[i]===q.answer?'✓':'×'}</span>`).join('')}</div><div class="button-row spaced">${correct<s.items.length?'<button class="btn primary" data-action="quiz-retry">Yanlışları tekrar çöz →</button>':''}<button class="btn ghost" data-action="quiz-new">Yeni test çöz</button><a class="btn ghost" href="#/courses">Derslere dön</a></div></div><div class="section-heading"><h2>Cevap açıklamaları</h2></div>${s.items.map((q,i)=>`<div class="card card-pad" style="margin-bottom:10px"><div class="small muted">Soru ${i+1}</div><h3>${E(q.question)}</h3><p class="small">Senin cevabın: <strong>${E(q.options[s.answers[i]])}</strong></p><p class="small" style="color:var(--teal)">Doğru cevap: <strong>${E(q.options[q.answer])}</strong></p><p class="small sub">${E(q.why)}</p></div>`).join('')}`}
+ if(!s){
+  const pool=questionsForMode(),topic=lessons.find(l=>l.id===state.quizFilter),missed=missedQuestions(questions,quizHistory).length;
+  return `${pageHead('Test ve tekrar','Her cevaptan sonra doğrusunu ve nedenini görürsün.')}
+ <div class="card quiz-setup"><div class="field"><span>Konu</span>${topic?`<div class="button-row"><strong>${E(shortTitle(topic))}</strong><button class="link-btn link" data-action="quiz-mode" data-id="all">Tüm konulara dön</button></div>`:`<div class="chips" role="group" aria-label="Konu">${[['all','Hepsi'],...COURSES.map(c=>[c,'İSP '+c]),['weak',`Yanlışlarım (${missed})`]].map(([key,text])=>`<button class="chip ${state.quizMode===key?'active':''}" aria-pressed="${state.quizMode===key}" data-action="quiz-mode" data-id="${key}">${text}</button>`).join('')}</div>`}</div>
+ <label class="field"><span>Soru sayısı</span><select id="quiz-count" class="input">${[5,10,15,20].map(n=>`<option value="${n}"${state.quizCount===n?' selected':''}>${n} soru</option>`).join('')}</select></label>
+ <button class="btn primary" data-action="quiz-start" ${pool.length?'':'disabled'}>Başlat</button><p class="small sub">${pool.length?`${pool.length} soru içinden rastgele seçilir.`:'Tekrar bekleyen yanlışın yok. Başka bir konu seç.'}</p></div>
+ ${quizHistory.length?`<section class="section"><h2>Son testlerin</h2><div class="table-scroller" style="max-width:640px"><table><tbody>${quizHistory.slice(0,6).map(x=>`<tr><td>${new Date(x.date).toLocaleDateString('tr-TR',{day:'numeric',month:'long'})}</td><td><strong>${x.correct} / ${x.total}</strong> doğru</td></tr>`).join('')}</tbody></table></div></section>`:''}<p class="section"><a class="link" href="./final.html">Çalışma kâğıdı arşivi</a></p>`;
+ }
+ if(s.finished){
+  const isRight=i=>s.answers[i]===s.items[i].answer,correct=s.items.filter((q,i)=>isRight(i)).length,missed=correct<s.items.length;
+  const order=[...s.items.keys()].sort((a,b)=>isRight(a)-isRight(b));
+  return `${pageHead('Sonuçların')}<div class="card card-pad stack-gap"><div class="score"><strong>${correct} / ${s.items.length}</strong><span>${missed?(correct>=s.items.length*.7?'İyi gidiyorsun.':'Yanlışlarının kurallarına bir daha bak.'):'Hepsi doğru!'}</span></div><div class="button-row">${missed?'<button class="btn primary" data-action="quiz-retry">Yanlışları tekrar çöz</button>':''}<button class="btn ${missed?'ghost':'primary'}" data-action="quiz-new">Yeni test</button></div></div>
+ <section class="section"><h2>Cevaplar</h2><div class="answers">${order.map(i=>{const q=s.items[i],ok=isRight(i);return `<div class="card card-pad ${ok?'is-right':'is-wrong'}"><h3>${E(q.question)}</h3>${ok?'':`<p><span class="sub">Senin cevabın:</span> <span class="g-bad">${E(q.options[s.answers[i]])}</span></p>`}<p><span class="sub">Doğrusu:</span> <span class="g-good">${E(q.options[q.answer])}</span></p><p class="sub">${E(q.why)}</p>${ok?'':`<a class="link" href="${pathLink(q.lesson)}">Kuralı yeniden oku</a>`}</div>`}).join('')}</div></section>`;
+ }
  const q=s.items[s.current],chosen=s.answers[s.current],answered=chosen!=null;
- return `<div class="eyebrow">SİNİRLE DEĞİL, KURALLA · İSP PRATİĞİ</div><div class="card quiz-card"><div class="quiz-meta"><span class="pill accent">Soru ${s.current+1} / ${s.items.length}</span><span class="pill">${E(lessons.find(l=>l.id===q.lesson)?.title||'')}</span></div><div class="quiz-progress"><div style="width:${((s.current+(answered?1:0))*100/s.items.length)}%"></div></div><h1 class="quiz-question">${E(q.question)}</h1><div class="quiz-options">${q.options.map((opt,i)=>`<button class="option ${answered?(i===q.answer?'correct':i===chosen?'wrong':''):''}" ${answered?'disabled':''} data-action="quiz-answer" data-choice="${i}"><span class="letter">${'ABCD'[i]}</span><span>${E(opt)}</span>${answered&&i===q.answer?'<span class="option-mark" style="color:var(--teal)" aria-label="Doğru cevap">✓</span>':answered&&i===chosen?'<span class="option-mark" style="color:var(--bad)" aria-label="Senin cevabın, yanlış">×</span>':''}</button>`).join('')}</div>${answered?`<div id="quiz-feedback" class="quiz-feedback ${chosen===q.answer?'correct':'wrong'}"><strong>${chosen===q.answer?'Doğru cevap!':'Doğru seçenek: '+E(q.options[q.answer])}</strong><p>${E(q.why)}</p><a class="review-link" href="${pathLink(q.lesson)}">Kuralı yeniden öğren →</a></div><div class="button-row" style="justify-content:end;margin-top:18px"><button class="btn primary" data-action="quiz-next" aria-describedby="quiz-feedback">${s.current===s.items.length-1?'Sonuçlar →':'Sonraki soru →'}</button></div>`:'<p class="small muted" style="margin-top:18px">Cevabını seçince Türkçe açıklama açılacak.<span class="kbd-hint"> Klavyede A–D ya da 1–4, sonra Enter.</span></p>'}</div>`;
+ const mark=i=>!answered?'':i===q.answer?'<span class="option-mark" aria-label="Doğru cevap">✓</span>':i===chosen?'<span class="option-mark" aria-label="Senin cevabın, yanlış">×</span>':'';
+ return `<div class="quiz"><div class="quiz-top"><strong>Soru ${s.current+1} / ${s.items.length}</strong><button class="link-btn sub" data-action="quiz-new">Testten çık</button></div><progress max="${s.items.length}" value="${s.current+(answered?1:0)}" aria-label="Test ilerlemesi"></progress><h1 class="quiz-question">${E(q.question)}</h1><div class="quiz-options">${q.options.map((opt,i)=>`<button class="option ${answered?(i===q.answer?'correct':i===chosen?'wrong':''):''}" ${answered?'disabled':''} data-action="quiz-answer" data-choice="${i}"><span class="letter">${'ABCD'[i]}</span><span>${E(opt)}</span>${mark(i)}</button>`).join('')}</div>${answered?`<div id="quiz-feedback" class="quiz-feedback ${chosen===q.answer?'correct':'wrong'}"><strong>${chosen===q.answer?'Doğru!':'Doğrusu: '+E(q.options[q.answer])}</strong><p>${E(q.why)}</p><a class="link" href="${pathLink(q.lesson)}">Konu: ${E(shortTitle(lessons.find(l=>l.id===q.lesson)))}</a></div><div class="quiz-next"><button class="btn primary" data-action="quiz-next" aria-describedby="quiz-feedback">${s.current===s.items.length-1?'Sonuçları gör':'Sonraki soru'}</button></div>`:'<p class="small sub kbd-hint" style="margin-top:16px">Klavyede A–D ya da 1–4, sonra Enter.</p>'}</div>`;
 }
+const countWords=text=>text.trim()?text.trim().split(/\s+/).length:0;
 function renderWriting(){
- const w=writingPrompts.find(x=>x.id===state.writingSelected)||writingPrompts[0],draft=writingDrafts[w.id]||'';
- return `<div class="eyebrow">YAZILI SINAV HAZIRLIĞI</div><h1>Paragraf yazma</h1><p class="lead">Örnekle başla ama kendi cümlelerini yaz. Buradaki alan otomatik sınav notu vermez; metnin bu cihazda kalır. İstersen TXT olarak dışarı aktarabilirsin.</p><div class="writing-grid spaced"><div class="card writing-list">${writingPrompts.map(p=>`<button class="writing-item ${p.id===w.id?'active':''}" data-action="writing-select" data-id="${p.id}"><span class="pill ${courseCls(p.course)}" style="margin-right:6px">${p.course}</span>${E(p.title)}</button>`).join('')}</div><div class="card writing-pane"><div class="button-row" style="justify-content:space-between"><span class="pill ${courseCls(w.course)}">İspanyolca ${w.course}</span><span class="small muted" id="word-count">${draft.trim()?draft.trim().split(/\s+/).length:0} kelime</span></div><h2 style="margin-top:15px">${E(w.title)}</h2><p class="sub">${E(w.prompt)}</p><div class="label-strong" style="margin-bottom:8px">ÖRNEK BAŞLANGIÇ (AYNEN KOPYALAMAK ZORUNDA DEĞİL)</div><div class="model-box" lang="es">${E(w.starter)}</div><label class="form-label" for="writing-input" style="margin-top:20px">Senin metnin</label><textarea id="writing-input" class="plain-textarea" placeholder="Escribe aquí…" lang="es">${E(draft)}</textarea><div class="label-strong" style="margin-top:17px">KONTROL LİSTESİ</div>${w.check.map((c,i)=>`<label class="check-row"><input type="checkbox" data-action="write-check" data-check="${i}" ${checked[w.id+'-'+i]?'checked':''} /> ${E(c)}</label>`).join('')}<div class="button-row spaced"><button class="btn primary" data-action="writing-save">Kaydet</button><button class="btn ghost" data-action="writing-export">TXT indir</button><button class="btn ghost" data-action="writing-copy">Metni kopyala</button></div><p class="small muted" style="margin-top:13px">Yazdıkların tarayıcının yerel depolamasına kaydedilir; farklı cihazlarda senkronize edilmez.</p></div></div>`;
+ const w=currentPrompt(),draft=writingDrafts[w.id]||'',hasDraft=p=>Boolean(writingDrafts[p.id]?.trim());
+ const byCourse=COURSES.map(c=>[c,writingPrompts.filter(p=>p.course===c)]).filter(([,ps])=>ps.length);
+ return `${pageHead('Yazma','Bir görev seç, kendi cümlelerini yaz. Metnin kendiliğinden bu cihaza kaydedilir.')}
+ <div class="writing-layout"><div class="writing-list">${byCourse.map(([c,ps])=>`<h2>İSP ${c}</h2>${ps.map(p=>`<button class="writing-item ${p.id===w.id?'active':''}" aria-pressed="${p.id===w.id}" data-action="writing-select" data-id="${p.id}"><span>${E(p.title)}</span>${hasDraft(p)?icon('pen'):''}</button>`).join('')}`).join('')}</div>
+ <label class="field writing-pick"><span>Görev</span><select class="input" id="writing-select">${byCourse.map(([c,ps])=>`<optgroup label="İSP ${c}">${ps.map(p=>option(p.id,p.title+(hasDraft(p)?' (taslak var)':''),w.id)).join('')}</optgroup>`).join('')}</select></label>
+ <div class="stack-gap"><div><h2>${E(w.title)}</h2><p>${E(w.prompt)}</p></div><div class="field"><span>Örnek başlangıç</span><div class="model" lang="es">${E(w.starter)}</div></div>
+ <div class="field"><label for="writing-input" class="button-row between small sub"><strong>Senin metnin</strong><span id="word-count">${countWords(draft)} kelime</span></label><textarea id="writing-input" class="input" placeholder="Escribe aquí…" lang="es">${E(draft)}</textarea></div>
+ <div><h3>Bitirmeden bak</h3>${w.check.map((c,i)=>`<label class="check-row"><input type="checkbox" data-action="write-check" data-check="${i}" ${checked[w.id+'-'+i]?'checked':''} /> <span>${E(c)}</span></label>`).join('')}</div>
+ <div class="button-row"><button class="btn primary" data-action="writing-copy">Metni kopyala</button><button class="btn ghost" data-action="writing-export">TXT indir</button></div></div></div>`;
 }
 function renderBlock(b,i,prefix='blok'){
  const id=prefix+'-'+i;
- if(b.t==='note')return `<div class="hint-box" id="${id}"><strong>Dikkat:</strong> ${E(b.text)}</div>`;
- const head=`<h2 style="margin-top:0">${E(b.h)}</h2>`;
- if(b.t==='pairs')return `<section class="card section-card" id="${id}">${head}${b.rows.map(([es,tr])=>`<div class="example-row"><div class="example-es" lang="es">${E(es)}</div><div class="example-tr">${E(tr)}</div></div>`).join('')}</section>`;
- if(b.t==='rules')return `<section class="card section-card" id="${id}">${head}<div class="rule-grid">${b.rows.map(([a,c])=>`<div class="rule-row"><strong lang="es">${E(a)}</strong><p>${E(c)}</p></div>`).join('')}</div></section>`;
- return `<section class="card section-card" id="${id}">${head}${tableHtml(b.head,b.rows,E,b.tense)}</section>`;
+ if(b.t==='note')return `<p class="note" id="${id}"><strong>Dikkat:</strong> ${E(b.text)}</p>`;
+ return `<div id="${id}"><h3>${E(b.h)}</h3>${b.t==='pairs'?examplesHtml(b.rows):b.t==='rules'?rulesHtml(b.rows):tableHtml(b.head,b.rows,E,b.tense)}</div>`;
 }
-function lessonUnits(l,book='A1'){if(book==='A2')return /^00[34]$/.test(l.course)?[l.week]:[];const m=l.source.match(/Nuevo Prisma A1 Ünite\s*([\d–\-, ve]+)/);if(!m)return [];const out=new Set();for(const part of m[1].split(/,| ve /)){const r=part.trim().split(/[–-]/).map(Number);if(r[0]){for(let u=r[0];u<=(r[1]||r[0]);u++)out.add(u)}}return [...out]}
+function lessonUnits(l,book='A1'){if(book==='A2')return /^00[34]$/.test(l.course)&&!A2_EXTRA.has(l.id)?[l.week]:[];const m=l.source.match(/Nuevo Prisma A1 Ünite\s*([\d–\-, ve]+)/);if(!m)return [];const out=new Set();for(const part of m[1].split(/,| ve /)){const r=part.trim().split(/[–-]/).map(Number);if(r[0]){for(let u=r[0];u<=(r[1]||r[0]);u++)out.add(u)}}return [...out]}
 // Gramer sayfası: bütün derslerin kuralları, hataları ve ipuçları tek yerde.
 function lessonMistakes(l){const t=lessonText[l.id]||[];const i=t.findIndex(x=>x.startsWith('## Sık yapılan hatalar'));if(i<0)return [];const out=[];for(let k=i+1;k<t.length&&!t[k].startsWith('## ');k++)if(t[k].startsWith('- '))out.push(t[k].slice(2));return out}
 function renderGrammar(){
- const q=lower(state.grammarSearch.trim());
- const shown=lessons.filter(l=>(state.grammarCourse==='all'||l.course===state.grammarCourse)&&(!q||lower([l.title,l.subtitle,...l.rules.flat(),l.tip,...lessonMistakes(l)].join(' ')).includes(q)));
- const groups=[];for(const l of shown){const t=groupTitle(l);let g=groups.find(x=>x.t===t);if(!g){g={t,ls:[]};groups.push(g)}g.ls.push(l)}
- const mistake=m=>{const [bad,good]=m.split(' → ');return good?`<li><span class="g-bad">${inlineMd(bad.replace(/^✗\s*/,''))}</span> <span class="g-arrow">→</span> <span class="g-good">${inlineMd(good.replace(/^✓\s*/,''))}</span></li>`:`<li>${inlineMd(m)}</li>`};
- const card=l=>`<article class="card g-card" id="g-${E(l.id)}"><div class="g-head"><span class="pill ${courseCls(l.course)}">İSP ${l.course}</span>${l.course!=='001'?`<span class="pill">${unitWord(l)}</span>`:''}<h3>${E(l.title.replace(/^(Hafta \d+|Ünite \d+|Son konular) · /,''))}</h3><p class="small sub">${E(l.subtitle)}</p></div><dl class="g-rules">${l.rules.map(([a,b])=>`<div><dt lang="es">${E(a)}</dt><dd>${E(b)}</dd></div>`).join('')}</dl>${state.grammarMistakes&&lessonMistakes(l).length?`<div class="g-mistakes"><div class="label-strong">SIK YAPILAN HATALAR</div><ul>${lessonMistakes(l).map(mistake).join('')}</ul></div>`:''}<p class="g-tip"><strong>İpucu:</strong> ${E(l.tip)}</p><a class="btn sm ghost" href="${pathLink(l.id)}">Ayrıntılı anlatım →</a></article>`;
- return `<div class="eyebrow">TÜM DİL BİLGİSİ · ${lessons.length} KONU</div><h1>Gramer kuralları</h1><p class="lead">Bütün derslerin kuralları, sık yapılan hataları ve sınav ipuçları tek sayfada. Hızlı tekrar için; ayrıntı için konunun dersine geç.</p><div class="toolbar g-toolbar"><label class="wide"><span class="form-label">Kurallarda ara</span><input id="grammar-search" class="plain-input" value="${E(state.grammarSearch)}" placeholder="ör. gustar, ser estar, subjuntivo…" /></label><label><span class="form-label">Kurs</span><select id="grammar-course" class="plain-select"><option value="all">Tüm kurslar</option>${COURSES.map(c=>`<option value="${c}" ${state.grammarCourse===c?'selected':''}>İSP ${c} (${lessonCount(c)})</option>`).join('')}</select></label><label class="check-row g-toggle"><input type="checkbox" id="grammar-mistakes" ${state.grammarMistakes?'checked':''} /> Hataları göster</label></div>${groups.length?`<nav class="g-index" aria-label="Konular">${groups.map(g=>`<div><strong>${E(g.t)}</strong>${g.ls.map(l=>`<a href="#g-${E(l.id)}" data-anchor="g-${E(l.id)}">${E(l.title.replace(/^(Hafta \d+|Ünite \d+|Son konular) · /,''))}</a>`).join('')}</div>`).join('')}</nav>`:''}${groups.map(g=>`<section class="week-group"><h3>${E(g.t)}</h3><div class="g-grid">${g.ls.map(card).join('')}</div></section>`).join('')||'<div class="card empty">Eşleşen kural yok. Aramayı temizle.</div>'}`;
+ const q=lower(state.grammarSearch.trim()),course=COURSES.includes(state.grammarCourse)?state.grammarCourse:currentCourse();
+ const shown=lessons.filter(l=>q?lower([l.title,l.subtitle,...l.rules.flat(),l.tip,...lessonMistakes(l)].join(' ')).includes(q):l.course===course);
+ const open=state.grammarOpen||(q&&shown.length<=3);
+ const item=l=>`<details class="g-item"${open?' open':''}><summary><span><strong>${E(shortTitle(l))}</strong><span>${E(l.subtitle)}</span></span>${icon('next')}</summary><div class="g-body">${rulesHtml(l.rules,'g-rules')}${lessonMistakes(l).length?`<div><h3>Sık yapılan hatalar</h3><ul>${lessonMistakes(l).map(m=>`<li>${mistakeHtml(m)}</li>`).join('')}</ul></div>`:''}<p class="note"><strong>İpucu:</strong> ${E(l.tip)}</p><p><a class="link" href="${pathLink(l.id)}">Ayrıntılı anlatım</a></p></div></details>`;
+ return `${pageHead('Gramer kuralları','Konuya dokun: kural, sık yapılan hatalar ve ipucu açılır.')}
+ ${segButtons(COURSES.map(c=>[c,c]),q?'':course,'grammar-course','Kurs')}
+ <div class="toolbar"><label class="field"><span>Bütün kurslarda ara</span><input type="search" id="grammar-search" class="input" value="${E(state.grammarSearch)}" placeholder="gustar, por, subjuntivo…" autocomplete="off" /></label><button class="btn ghost" data-action="grammar-open" aria-pressed="${state.grammarOpen}">${state.grammarOpen?'Hepsini kapat':'Hepsini aç'}</button></div>
+ ${q&&shown.length?`<p class="sub">${shown.length} konu bulundu.</p>`:''}
+ ${groupLessons(shown).map(g=>`<section class="group"><div class="group-head"><h2>${E(g.name)}</h2>${q?`<span class="pill ${courseCls(g.course)}">İSP ${g.course}</span>`:''}</div><div class="card rows">${g.lessons.map(item).join('')}</div></section>`).join('')||'<div class="card empty">Eşleşen kural yok. Başka bir kelime dene.</div>'}`;
 }
+// Ünitenin kendi dersleri L(...) içindeki gruptan gelir; see: tekrar için başka gruptaki dersler.
 const a2Units=[
- {page:8,title:'Tanışma ve öğrenme',goal:'Kendini tanıt, neden İspanyolca öğrendiğini açıkla.',ids:['001-presente','003-conectores']},
- {page:20,title:'Geçmiş deneyimler',goal:'Bir seyahati veya geçmişte bitmiş bir olayı anlat.',ids:['003-indefinido-narrar','003-movimiento']},
- {page:32,title:'Bugün neler oldu?',goal:'Bugünkü olayları anlat, nesne zamirlerini kullan.',ids:['003-perfecto-experiencias','003-lo-doble']},
- {page:44,title:'Bir hayatın hikâyesi',goal:'Bir biyografi anlat ve iki geçmiş zamanı ayır.',ids:['003-indefinido-irregular','003-perfecto-indefinido','004-duracion']},
- {page:56,title:'İlginç yerler ve kurallar',goal:'İnsanları ve yerleri karşılaştır, izin ve yasakları açıkla.',ids:['003-ser-estar','003-relativos','003-comparativos-a2']},
- {page:68,title:'Eskiden nasıldık?',goal:'Geçmişteki alışkanlıkları ve durumları anlat.',ids:['004-imperfecto','004-soler']},
- {page:80,title:'Hikâye anlatma',goal:'Olayın arka planıyla olayın kendisini ayır.',ids:['004-tres-pasados','004-estaba-gerundio']},
- {page:92,title:'Gelecek ve çevre',goal:'Gelecek tahminleri ve koşula bağlı planlar kur.',ids:['004-futuro','004-si-futuro']},
- {page:104,title:'Öneriler ve koşullar',goal:'Tavsiye ver, varsayımsal önerilerde bulun.',ids:['004-condicional','003-conectores']},
- {page:116,title:'Haberler',goal:'Kısa bir haber anlat ve şaşkınlık belirt.',ids:['004-tres-pasados','003-exclamaciones']},
- {page:128,title:'İzin, talimat ve emir',goal:'Olumlu ve olumsuz emirleri nesne zamirleriyle kullan.',ids:['004-imperativo-negativo','003-lo-doble']},
- {page:140,title:'Dilekler ve yardımlaşma',goal:'Dileklerini ifade et ve yardım iste.',ids:['004-subjuntivo']}
+ {page:8,title:'Tanışma ve öğrenme',goal:'Kendini tanıt, neden İspanyolca öğrendiğini açıkla, görüş ve öneri bildir.',see:['001-presente']},
+ {page:20,title:'Geçmiş deneyimler',goal:'Bir seyahati anlat ve değerlendir, telefonda konuş.',see:['002-indefinido','002-indef-duzensiz']},
+ {page:32,title:'Bugün neler oldu?',goal:'Bugünkü olayları ve deneyimlerini anlat, nesne zamirlerini kullan.',see:['002-perfecto','002-pronombres']},
+ {page:44,title:'Bir hayatın hikâyesi',goal:'Bir biyografi anlat, iki geçmiş zamanı ayır, özgeçmiş yaz.',see:[]},
+ {page:56,title:'İlginç yerler ve kurallar',goal:'İnsanları ve yerleri karşılaştır, izin ve yasakları açıkla.',see:[]},
+ {page:68,title:'Eskiden nasıldık?',goal:'Geçmişteki alışkanlıkları ve anıları anlat, bugünle karşılaştır.',see:[]},
+ {page:80,title:'Hikâye anlatma',goal:'Olayın arka planıyla olayın kendisini ayır, kişileri ve eşyaları betimle.',see:['004-anecdotas']},
+ {page:92,title:'Gelecek ve çevre',goal:'Tahminde bulun, söz ver, koşula bağlı planlar kur, hava durumunu anlat.',see:[]},
+ {page:104,title:'Öneriler ve sağlık',goal:'Tavsiye ver, kibarca iste, doktorda ve eczanede konuş.',see:['003-conectores']},
+ {page:116,title:'Haberler ve anılar',goal:'Haber ve anı anlat, şaşkınlık ve olasılık belirt.',see:['004-tres-pasados']},
+ {page:128,title:'İzin, talimat ve emir',goal:'İzin iste ve ver, emirleri nesne zamirleriyle kullan.',see:['002-imperativo']},
+ {page:140,title:'Dilekler ve yardımlaşma',goal:'Dileklerini söyle, yardım iste ve teklif et.',see:['001-saber']}
 ];
+// Sitede olan ama Nuevo Prisma A2'de ayrı konu olarak işlenmeyen dersler.
+const A2_EXTRA=new Set(['003-indefinidos','003-apocope','003-estilo-indirecto']);
 function renderBook(){
- const unit=(number,title,description,items)=>`<section class="week-group"><h3>${number}. ${E(title)}</h3><p class="sub">${E(description)}</p><div class="outline-list">${items.map(l=>`<a class="outline-card" href="${pathLink(l.id)}"><span class="outline-index">${completed.has(l.id)?'✓':l.course}</span><span class="outline-info"><strong>${E(l.title.replace(/^Ünite \d+ · /,''))}</strong><span>${E(l.subtitle)}</span></span><span class="outline-arrow">→</span></a>`).join('')}</div></section>`;
- return `<div class="eyebrow">DERS KİTAPLARI</div><h1>Kitap haritası</h1><p class="lead">Kitaba göre ilerle veya ilgili site derslerini aç. Bağlantılar konu eşleşmesidir; kitabın tüm etkinliklerini kapsamaz.</p><div class="section-heading"><h2>Nuevo Prisma A2</h2></div><p class="small sub">Edinumen, 2013 · Öğrenci kitabı · İçindekiler, basılı s. 4–7. Sayfa numaraları kitabın kendi numaralarıdır.</p>${a2Units.map((u,i)=>unit(i+1,u.title+' · s. '+u.page,u.goal,u.ids.map(id=>lessons.find(l=>l.id===id)).filter(Boolean))).join('')}<div class="section-heading"><h2>Nuevo Prisma A1</h2></div>${Array.from({length:12},(_,i)=>unit(i+1,'Ünite','',lessons.filter(l=>lessonUnits(l,'A1').includes(i+1)))).join('')}`;
+ const book=new URLSearchParams(route().split('?')[1]).get('book')==='A1'?'A1':'A2';
+ const unit=(title,page,description,items)=>items.length?`<section class="group"><div class="group-head"><h2>${E(title)}</h2>${page?`<span>s. ${page}</span>`:''}</div>${description?`<p>${E(description)}</p>`:''}<div class="card rows">${items.map(l=>lessonRow(l)).join('')}</div></section>`:'';
+ const inUnit=n=>lessons.filter(l=>lessonUnits(l,book).includes(n));
+ const units=book==='A2'
+  ?a2Units.map((u,i)=>unit(`${i+1}. ${u.title}`,u.page,u.goal,[...inUnit(i+1),...lessons.filter(l=>u.see.includes(l.id))])).join('')+unit('Kitapta olmayan ek konular','','Derslerde ve sınavlarda işine yarar.',lessons.filter(l=>A2_EXTRA.has(l.id)))
+  :Array.from({length:12},(_,i)=>unit(`Ünite ${i+1}`,'','',inUnit(i+1))).join('');
+ return `${pageHead('Kitap haritası',`Nuevo Prisma ${book} ünitelerinin bu sitedeki karşılıkları.${book==='A2'?' Sayfa numaraları öğrenci kitabınındır (Edinumen, 2013).':''}`)}${segLink([['A1','#/book?book=A1','Prisma A1'],['A2','#/book?book=A2','Prisma A2']],book,'Kitap')}${units}`;
 }
 function renderNote(id,kind='notes'){
- const list=kind==='slides'?slides:notebook,link=kind==='slides'?slideLink:noteLink,home='Konu anlatımı';
- const n=list.find(x=>x.id===id);if(!n)return `<h1>Not bulunamadı</h1>${btnLink('#/'+kind,home+' sayfasına dön')}`;
- const idx=list.indexOf(n),prev=list[idx-1],next=list[idx+1],related=lessonsFor(n),where='Ek uygulama';
- return `<div class="breadcrumb"><a href="#/courses">Dersler</a> › <span>İspanyolca ${n.course}</span> › <span>${E(where)}</span></div><div class="lesson-head"><div class="button-row" style="margin-bottom:13px"><span class="pill ${courseCls(n.course)}">İSP ${n.course}</span> <span class="pill">${E(where)}</span></div><h1>${E(n.title)}</h1><p class="lead lesson-lead">${E(n.summary)}</p></div><div class="lesson-layout"><div class="lesson-body">${n.blocks.map(renderBlock).join('')}<div class="button-row spaced" style="justify-content:space-between">${prev?btnLink(link(prev.id),'← '+E(prev.title),'ghost'):'<span></span>'}${next?btnLink(link(next.id),E(next.title)+' →','ghost'):'<span></span>'}</div></div><aside class="lesson-side"><div class="card side-card"><h4>Bu sayfada</h4><div class="mini-list">${n.blocks.map((b,i)=>`<a href="#blok-${i}" data-anchor="blok-${i}">${E(b.t==='note'?'Dikkat':b.h)}</a>`).join('')}</div></div>${related.length?`<div class="card side-card"><h4>İlgili dersler</h4><div class="mini-list">${related.map(l=>`<a href="${pathLink(l.id)}">${E(l.title)}</a>`).join('')}</div></div>`:''}</aside></div>`;
+ const list=kind==='slides'?slides:notebook,link=kind==='slides'?slideLink:noteLink;
+ const n=list.find(x=>x.id===id);if(!n)return pageHead('Not bulunamadı')+btnLink('#/courses','Derslere dön');
+ const idx=list.indexOf(n),prev=list[idx-1],next=list[idx+1],related=lessonsFor(n);
+ const toc=n.blocks.map((b,i)=>({id:'blok-'+i,t:b.t==='note'?'Dikkat':b.h}));
+ return `${pageHead(E(n.title),E(n.summary),`<a class="back" href="#/courses?course=${n.course}">${icon('prev')} İSP ${n.course} · Ek uygulama</a>`)}${tocChips(toc)}<div class="lesson-layout"><div class="lesson-body"><section class="lesson-material">${n.blocks.map((b,i)=>renderBlock(b,i)).join('')}</section>${related.length?`<section><h2>İlgili dersler</h2><div class="card rows">${related.map(l=>lessonRow(l)).join('')}</div></section>`:''}<section><div class="button-row between">${prev?btnLink(link(prev.id),'← '+E(prev.title),'ghost'):''}${next?btnLink(link(next.id),E(next.title)+' →','ghost'):''}</div></section></div>${tocSide(toc)}</div>`;
 }
-function renderSearch(){const query=state.query.trim().toLocaleLowerCase('tr');const box=`<div class="search-page"><span class="search-symbol">⌕</span><input type="search" id="search-input" class="plain-input" value="${E(state.query)}" placeholder="Konu, fiil, kelime ara… (ör. gustar, havuç, saat)" autocomplete="off" aria-label="Tüm içerikte ara" /></div>`;if(!query)return `<div class="eyebrow">HIZLI ARAMA</div><h1>Aramak istediğin nedir?</h1>${box}<p class="lead">Konu, kelime, fiil ya da Türkçe anlam yaz; dersler, örnekler, fiiller ve kelimeler birlikte aranır.</p>`;
- const hits=lessons.filter(l=>lower(lessonPlainText(l)+' '+lessonNotes(l).map(noteText).join(' ')).includes(query));const words=vocabulary.flatMap(g=>g.items.map(w=>({...w,group:g.group}))).filter(x=>(x.es+' '+x.tr).toLocaleLowerCase('tr').includes(query));const acts=verbs.filter(x=>(x.lemma+' '+x.tr).toLocaleLowerCase('tr').includes(query));return `<div class="eyebrow">ARAMA SONUÇLARI</div><h1>“${E(state.query)}”</h1>${box}<p class="lead">${hits.length} ders · ${acts.length} fiil · ${words.length} kelime eşleşmesi.</p><div class="section-heading"><h2>Dersler</h2></div><div class="outline-list">${hits.map(l=>`<a class="outline-card" href="${pathLink(l.id)}"><span class="outline-index">${l.course}</span><span class="outline-info"><strong>${E(l.title)}</strong><span>${E(l.subtitle)}</span></span><span class="outline-arrow">→</span></a>`).join('')||'<div class="empty">Eşleşen ders yok.</div>'}</div><div class="section-heading"><h2>Fiiller</h2></div><div class="grid grid-3">${acts.slice(0,30).map(v=>`<button class="card vocab-item" style="text-align:left;cursor:pointer" data-action="verb-go" data-id="${E(v.lemma)}"><strong>${E(v.lemma)}</strong><span>${E(v.tr)} →</span></button>`).join('')||'<div class="empty">Eşleşen fiil yok.</div>'}</div><div class="section-heading"><h2>Kelimeler</h2></div><div class="vocab-grid">${words.slice(0,60).map(w=>`<div class="vocab-item"><strong>${E(w.es)}</strong><span>${E(w.tr)} · ${E(w.group)}</span></div>`).join('')||'<div class="empty">Eşleşen kelime yok.</div>'}</div>`}
+const SEARCH_IDEAS=['gustar','ser','por','pretérito','saat','havuç','imperativo','tener que'];
+const searchTips=()=>`<div class="chips">${SEARCH_IDEAS.map(x=>`<button class="chip" data-action="search-for" data-id="${x}">${x}</button>`).join('')}</div>`;
+function renderSearch(){
+ const query=lower(state.query.trim());
+ const box=`<div class="search-box" style="margin-bottom:22px">${icon('search')}<input type="search" id="search-input" class="input" value="${E(state.query)}" placeholder="Konu, fiil ya da kelime" autocomplete="off" aria-label="Tüm içerikte ara" /></div>`;
+ if(!query)return `${pageHead('Ara')}${box}<p class="sub" style="margin-bottom:12px">Örneğin:</p>${searchTips()}`;
+ const has=text=>lower(text).includes(query);
+ // Başlığında geçen dersler önce, yalnız metninde geçenler sonra.
+ const hits=lessons.filter(l=>has(lessonPlainText(l)+' '+lessonNotes(l).map(noteText).join(' '))).map(l=>[has(l.title)?0:has(l.subtitle)?1:2,l]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+ const words=vocabulary.flatMap(g=>g.items).filter(w=>has(w.es+' '+w.tr)),acts=verbs.filter(v=>has(v.lemma+' '+v.tr));
+ const part=(title,n,html)=>n?`<section class="section"><div class="group-head"><h2>${title}</h2><span>${n}</span></div>${html}</section>`:'';
+ return `${pageHead('“'+E(state.query)+'”')}${box}${hits.length+words.length+acts.length?'':`<p style="margin-bottom:12px">Hiçbir şey bulunamadı. Daha kısa yaz ya da şunlardan birini dene:</p>${searchTips()}`}
+ ${part('Fiiller',acts.length,`<div class="chips">${acts.slice(0,30).map(v=>`<button class="chip" data-action="verb-open" data-id="${E(v.lemma)}"><strong lang="es">${E(v.lemma)}</strong>&nbsp;<span class="sub">${E(v.tr)}</span></button>`).join('')}</div>`)}
+ ${part('Kelimeler',words.length,`<div class="vocab-grid">${words.slice(0,30).map(w=>`<div class="word"><strong lang="es">${E(w.es)}</strong><span>${E(w.tr)}</span></div>`).join('')}</div>`)}
+ ${part('Dersler',hits.length,`<div class="card rows">${hits.map(l=>lessonRow(l)).join('')}</div>`)}`;
+}
 const ROUTES={
  home:renderHome,courses:renderCourseList,lesson:renderLesson,verbs:renderVerbs,grammar:renderGrammar,vocab:renderVocab,
  practice:renderQuiz,writing:renderWriting,book:renderBook,search:renderSearch,
@@ -261,6 +351,14 @@ function focusKey(el){
  const {action,id,choice}=el.dataset;
  return action?`[data-action="${action}"]`+(id?`[data-id="${CSS.escape(id)}"]`:'')+(choice?`[data-choice="${choice}"]`:''):null;
 }
+// Seçili fiili kendi listesinde görünür kılar; sayfayı oynatmaz.
+function revealInList(el){
+ const box=el?.parentElement;if(!box)return;
+ const a=el.getBoundingClientRect(),b=box.getBoundingClientRect();
+ if(a.left<b.left||a.right>b.right)box.scrollLeft+=a.left-b.left-(b.width-a.width)/2;
+ if(a.top<b.top||a.bottom>b.bottom)box.scrollTop+=a.top-b.top-(b.height-a.height)/2;
+}
+const readBar=document.createElement('div');readBar.id='read-progress';document.body.append(readBar);
 function render(){
  const r=route(),name=r.split(/[/?]/)[0],arg=r[name.length]==='/'?safeDecode(r.slice(name.length+1)):'';
  const focus=focusKey(document.activeElement);
@@ -269,33 +367,49 @@ function render(){
  for(const [sel,scrollLeft,scrollTop] of lists)Object.assign($('#app '+sel)??{},{scrollLeft,scrollTop});
  if(focus)$('#app').querySelector(focus)?.focus({preventScroll:true});
  updateSidebar();
- $('#status-text').textContent=`${completed.size} / ${lessons.length} ders`;
+ $('#status-text').textContent=`${doneCount('all')} / ${lessons.length} ders bitti`;
  const title=pageTitle(r);
  $('#topbar-title').textContent=title;
- document.title=title==='Genel bakış'?'HOLA · İspanyolca Atlası':title+' · HOLA';
+ document.title=name==='home'?'HOLA · İspanyolca Atlası':title+' · HOLA';
  const tab=name==='lesson'?'courses':name;
  document.querySelectorAll('.bottom-nav [data-tab]').forEach(a=>markCurrent(a,a.dataset.tab===tab));
- updateScrollHints();
+ updateScrollHints();updateRead();
+ revealInList($('#app .verb-choice.active'));
 }
 function pageTitle(r){
  if(r.startsWith('lesson/')){const l=lessons.find(x=>x.id===safeDecode(r.slice(7)));return l?l.title.replace(/^(Hafta \d+|Ünite \d+|Son konular) · /,''):'Ders'}
  if(r.startsWith('notes/')){const n=notebook.find(x=>x.id===safeDecode(r.slice(6)));return n?n.title:'Konu'}
  if(r.startsWith('slides/')){const n=slides.find(x=>x.id===safeDecode(r.slice(7)));return n?n.title:'Konu'}
- return ({home:'Genel bakış',courses:'Ders anlatımları',verbs:'Fiil çekimleri',grammar:'Gramer kuralları',vocab:'Kelime sözlüğü',practice:'Test merkezi',writing:'Yazma çalışması',notes:'Ders anlatımları',slides:'Ders anlatımları',book:'Kitap üniteleri',search:'Arama'})[r.split(/[/?]/)[0]]||'HOLA';
+ return ({home:'Ana sayfa',courses:'Dersler',verbs:'Fiil çekimleri',grammar:'Gramer kuralları',vocab:'Kelimeler',practice:'Test ve tekrar',writing:'Yazma',notes:'Dersler',slides:'Dersler',book:'Kitap haritası',search:'Arama'})[r.split(/[/?]/)[0]]||'HOLA';
 }
-// Yana kaydırılabilen tablolarda sağda gölge: kaydırılabildiğini gösterir.
-function updateScrollHints(){document.querySelectorAll('.table-scroller').forEach(el=>{const can=el.scrollWidth>el.clientWidth+2;el.classList.toggle('can-scroll',can);if(can){el.tabIndex=0;el.setAttribute('role','region');el.setAttribute('aria-label','Yana kaydırılabilen tablo')}else{el.removeAttribute('tabindex');el.removeAttribute('role');el.removeAttribute('aria-label')}el.classList.toggle('at-end',!can||el.scrollLeft+el.clientWidth>=el.scrollWidth-2)})}
+// Dar ekranda sığmayan tablo önce satır kartlarına bölünür (stackable), bölünemiyorsa yana kayar ve kenarı solar.
+function updateScrollHints(){
+ for(const el of document.querySelectorAll('.table-scroller')){
+  if(!el.clientWidth)continue;
+  el.classList.remove('stack');
+  if(el.classList.contains('stackable')&&innerWidth<=600)el.classList.toggle('stack',tableTooTight(el));
+  const can=el.scrollWidth>el.clientWidth+2;
+  el.classList.toggle('can-scroll',can);
+  el.classList.toggle('at-end',!can||el.scrollLeft+el.clientWidth>=el.scrollWidth-2);
+  if(can){el.tabIndex=0;el.setAttribute('role','region');el.setAttribute('aria-label','Yana kaydırılabilen tablo')}else for(const a of ['tabindex','role','aria-label'])el.removeAttribute(a);
+ }
+}
+// Taşan ya da hücreleri dört satırdan uzun kıran üç ve daha çok sütunlu tablo okunmaz.
+function tableTooTight(el){
+ if(el.scrollWidth>el.clientWidth+2)return true;
+ const row=el.querySelector('tbody tr');
+ return row?.children.length>2&&[...el.querySelectorAll('tbody tr')].some(r=>r.offsetHeight>112);
+}
 document.addEventListener('scroll',e=>{const el=e.target;if(el&&el.classList&&el.classList.contains('table-scroller'))el.classList.toggle('at-end',el.scrollLeft+el.clientWidth>=el.scrollWidth-2)},true);
 window.addEventListener('resize',()=>{updateScrollHints();if(menuOpen()&&innerWidth>900)setMenu(false)});
 function navigate(url){location.hash=url;render();window.scrollTo({top:0,behavior:'instant'})}
-function saveDraft(){const el=$('#writing-input');if(el){writingDrafts[state.writingSelected]=el.value;disk.set('writing',writingDrafts)}}
 function copyText(txt){if(navigator.clipboard?.writeText){navigator.clipboard.writeText(txt).then(()=>toast('Kopyalandı')).catch(()=>toast('Kopyalama izni verilmedi'))}else{const input=document.createElement('textarea');input.value=txt;document.body.append(input);input.select();document.execCommand('copy');input.remove();toast('Kopyalandı')}}
 function downloadText(name,text){const blob=new Blob([text],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),500)}
 const scrollMode=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
 function setMenu(open,opener){
  $('#sidebar').classList.toggle('open',open);
  $('#mobile-backdrop').classList.toggle('active',open);
- $('.page-column').inert=open;$('.bottom-nav').inert=open;
+ for(const sel of ['.page-column','.bottom-nav','#to-top'])$(sel).inert=open;
  document.querySelectorAll('[aria-controls=sidebar]').forEach(b=>b.setAttribute('aria-expanded',open));
  if(open){setMenu.opener=opener;$('#close-menu').focus()}else{setMenu.opener?.focus({preventScroll:true});setMenu.opener=null}
 }
@@ -303,19 +417,29 @@ const menuOpen=()=>$('#sidebar').classList.contains('open');
 function setCompleted(id,done){if(done)completed.add(id);else completed.delete(id);disk.set('completed',[...completed])}
 function openQuizSetup(mode,lesson=''){state.quizMode=mode;state.quizFilter=lesson;state.quizSession=null}
 function moveCard(step){const n=wordPool().length;state.cardIndex=(state.cardIndex+step+n)%n;state.cardFlipped=false;render()}
-const currentDraft=()=>{saveDraft();return writingDrafts[state.writingSelected]||''};
+function resetCards(){state.cardIndex=0;state.cardFlipped=false;state.vocabLimit=90}
+const currentPrompt=()=>writingPrompts.find(p=>p.id===state.writingSelected)||writingPrompts.find(p=>p.course===currentCourse())||writingPrompts[0];
+const currentDraft=()=>writingDrafts[currentPrompt().id]||'';
+function selectPrompt(id){state.writingSelected=id;render()}
+function openVerb(id){Object.assign(state,{verbSelected:id,verbView:'one',verbSearch:'',verbKind:'all',verbCourse:'all'})}
 // data-action="ad" taşıyan düğmeler; id düğmenin data-id değeridir.
 const ACTIONS={
  'recall-reveal':(id,el)=>{el.closest('form').querySelector('.recall-model').hidden=false},
- 'go':(id,el)=>navigate(el.dataset.to),
  'mark':id=>{const done=!completed.has(id);setCompleted(id,done);render();toast(done?'Ders tamamlandı':'İşaret kaldırıldı')},
  'mark-next':(id,el)=>{setCompleted(id,true);toast('Ders tamamlandı');if(el.dataset.next)location.hash=pathLink(el.dataset.next);else render()},
  'practice-lesson':id=>{openQuizSetup(state.quizMode,id);navigate('#/practice')},
  'verb-select':id=>{state.verbSelected=id;render()},
  'verb-showall':()=>{state.verbShowAll=true;render()},
- 'verb-tense':id=>{state.verbTense=id;render();$('#cekim-tablosu')?.scrollIntoView({behavior:scrollMode(),block:'start'})},
- 'verb-go':id=>{state.verbSelected=id;navigate('#/verbs')},
+ 'verb-tense':id=>{state.verbTense=id;state.verbView='table';render();$('#cekim-tablosu')?.scrollIntoView({behavior:'instant',block:'center'})},
+ 'verb-view':id=>{state.verbView=id;render()},
+ 'verb-open':id=>{openVerb(id);navigate('#/verbs')},
  'verb-reveal':()=>{state.verbReveal=!state.verbReveal;render()},
+ 'vocab-view':id=>{state.vocabView=id;render()},
+ 'vocab-more':()=>{state.vocabLimit+=180;render()},
+ 'card-shuffle':()=>{state.cardOrder=state.cardOrder?null:new Map(vocabulary.flatMap(g=>g.items).map(w=>[w.es+w.tr,Math.random()]));state.cardIndex=0;state.cardFlipped=false;render()},
+ 'grammar-course':id=>{state.grammarCourse=id;state.grammarSearch='';render()},
+ 'grammar-open':()=>{state.grammarOpen=!state.grammarOpen;render()},
+ 'search-for':id=>{state.query=id;$('#global-search').value=id;render()},
  'vocab-hide':()=>{state.vocabHide=!state.vocabHide;render()},
  'card-flip':()=>{state.cardFlipped=!state.cardFlipped;render()},
  'card-next':()=>moveCard(1),
@@ -327,10 +451,9 @@ const ACTIONS={
  'quiz-next':nextQuiz,
  'quiz-retry':retryQuiz,
  'quiz-new':()=>{state.quizSession=null;render()},
- 'writing-select':id=>{saveDraft();state.writingSelected=id;render()},
- 'writing-save':()=>{saveDraft();toast('Metnin yerel olarak kaydedildi')},
+ 'writing-select':selectPrompt,
  'writing-copy':()=>copyText(currentDraft()),
- 'writing-export':()=>downloadText('ispanyolca_'+state.writingSelected+'.txt',currentDraft())
+ 'writing-export':()=>downloadText('ispanyolca_'+currentPrompt().id+'.txt',currentDraft())
 };
 document.addEventListener('click',e=>{
  const anchor=e.target.closest('[data-anchor]');
@@ -344,31 +467,41 @@ document.addEventListener('change',e=>{
  const t=e.target;
  if(t.id==='verb-kind'){state.verbKind=t.value;render()}
  if(t.id==='verb-tense'){state.verbTense=t.value;render()}
- if(t.id==='grammar-course'){state.grammarCourse=t.value;render()}
- if(t.id==='grammar-mistakes'){state.grammarMistakes=t.checked;render()}
+ if(t.id==='writing-select')selectPrompt(t.value);
  if(t.id==='verb-course'){state.verbCourse=t.value;state.verbShowAll=false;render()}
- if(t.id==='vocab-course'){state.vocabCourse=t.value;state.vocabGroup='all';state.cardIndex=0;state.cardFlipped=false;render()}
- if(t.id==='vocab-group'){state.vocabGroup=t.value;state.cardIndex=0;state.cardFlipped=false;render()}
+ if(t.id==='vocab-course'){state.vocabCourse=t.value;state.vocabGroup='all';resetCards();render()}
+ if(t.id==='vocab-group'){state.vocabGroup=t.value;resetCards();render()}
  if(t.id==='quiz-count'){state.quizCount=Number(t.value)}
- if(t.dataset.action==='write-check'){checked[state.writingSelected+'-'+t.dataset.check]=t.checked;disk.set('writingChecks',checked)}
+ if(t.dataset.action==='write-check'){checked[currentPrompt().id+'-'+t.dataset.check]=t.checked;disk.set('writingChecks',checked)}
 });
 document.addEventListener('input',e=>{
  const t=e.target;if(t.id==='global-search'||t.id==='search-input'){state.query=t.value;const other=t.id==='global-search'?null:$('#global-search');if(other)other.value=t.value;const focusId=t.id,pos=t.selectionStart;if(route()!=='search')navigate('#/search');else {updateSidebar();$('#app').innerHTML=renderSearch();updateScrollHints()}if(focusId==='search-input'){const x=$('#search-input');x?.focus();x?.setSelectionRange(pos,pos)}return}
  if(t.id==='verb-search'){state.verbSearch=t.value;const selected=verbs.find(v=>v.lemma===state.verbSelected);if(selected&&!((selected.lemma+' '+selected.tr).toLocaleLowerCase('tr').includes(state.verbSearch.toLocaleLowerCase('tr')))){const match=verbs.find(v=>(v.lemma+' '+v.tr).toLocaleLowerCase('tr').includes(state.verbSearch.toLocaleLowerCase('tr')));if(match)state.verbSelected=match.lemma}const focus=t.selectionStart;render();const x=$('#verb-search');x?.focus();x?.setSelectionRange(focus,focus);return}
- if(t.id==='vocab-search'){state.vocabSearch=t.value;state.cardIndex=0;state.cardFlipped=false;const focus=t.selectionStart;render();const x=$('#vocab-search');x?.focus();x?.setSelectionRange(focus,focus);return}
+ if(t.id==='vocab-search'){state.vocabSearch=t.value;resetCards();const focus=t.selectionStart;render();const x=$('#vocab-search');x?.focus();x?.setSelectionRange(focus,focus);return}
  if(t.id==='grammar-search'){state.grammarSearch=t.value;const pos=t.selectionStart;render();const x=$('#grammar-search');x?.focus();x?.setSelectionRange(pos,pos);return}
- if(t.id==='writing-input'){writingDrafts[state.writingSelected]=t.value;disk.set('writing',writingDrafts);$('#word-count').textContent=(t.value.trim()?t.value.trim().split(/\s+/).length:0)+' kelime'}
+ if(t.id==='writing-input'){writingDrafts[currentPrompt().id]=t.value;disk.set('writing',writingDrafts);$('#word-count').textContent=countWords(t.value)+' kelime'}
 });
-document.querySelectorAll('[data-course]').forEach(b=>b.addEventListener('click',()=>{state.course=b.dataset.course;disk.set('course',state.course);updateSidebar()}));
 for(const b of document.querySelectorAll('[aria-controls=sidebar]'))b.onclick=()=>setMenu(true,b);
 $('#close-menu').onclick=$('#mobile-backdrop').onclick=()=>setMenu(false);
-$('#theme-toggle').onclick=()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;disk.set('theme',next)};
+for(const b of document.querySelectorAll('[data-theme-toggle]'))b.onclick=()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;disk.set('theme',next)};
 window.addEventListener('keydown',e=>{const tag0=document.activeElement?.tagName;const s=state.quizSession;if(route()==='practice'&&s&&!s.finished&&!['INPUT','TEXTAREA','SELECT'].includes(tag0)&&!e.metaKey&&!e.ctrlKey){const k=e.key.toLowerCase(),map={a:0,b:1,c:2,d:3,'1':0,'2':1,'3':2,'4':3};if(k in map&&s.answers[s.current]==null){e.preventDefault();answerQuiz(map[k]);return}if(e.key==='Enter'&&s.answers[s.current]!=null){e.preventDefault();nextQuiz();return}}});
 $('#topbar-search').onclick=()=>{navigate('#/search');setTimeout(()=>$('#search-input')?.focus(),30)};
 $('#skip-link').onclick=()=>{$('#app').focus();$('#app').scrollIntoView()};
-const toTop=$('#to-top');toTop.onclick=()=>window.scrollTo({top:0,behavior:scrollMode()});const readBar=document.createElement('div');readBar.id='read-progress';document.body.append(readBar);
-function updateRead(){const on=route().startsWith('lesson/');readBar.style.display=on?'block':'none';if(!on)return;const max=document.documentElement.scrollHeight-innerHeight;readBar.style.transform=`scaleX(${max>0?Math.min(1,scrollY/max):0})`;for(const box of document.querySelectorAll('.toc-chips,.lesson-side .mini-list')){const chips=[...box.querySelectorAll('a[data-anchor]')];let cur=null;for(const a of chips){const el=document.getElementById(a.dataset.anchor);if(el&&el.getBoundingClientRect().top<210)cur=a}chips.forEach(a=>a.classList.toggle('active',a===cur));if(box.classList.contains('toc-chips')&&cur&&cur!==box._last){box._last=cur;box.scrollTo({left:cur.offsetLeft-box.clientWidth/2+cur.clientWidth/2,behavior:scrollMode()})}}}
-window.addEventListener('scroll',()=>{toTop.classList.toggle('show',window.scrollY>700);updateRead()},{passive:true});window.addEventListener('hashchange',()=>setTimeout(updateRead,50));setTimeout(updateRead,50);
+const toTop=$('#to-top');toTop.onclick=()=>window.scrollTo({top:0,behavior:scrollMode()});
+// Kaydırınca: üst çubukta sayfa adı belirir, okuma çubuğu ilerler, okunan bölüm işaretlenir.
+function updateRead(){
+ $('#topbar').classList.toggle('scrolled',window.scrollY>60);
+ toTop.classList.toggle('show',window.scrollY>900);
+ const on=route().startsWith('lesson/');readBar.style.display=on?'block':'none';
+ if(on){const max=document.documentElement.scrollHeight-window.innerHeight;readBar.style.transform=`scaleX(${max>0?Math.min(1,window.scrollY/max):0})`}
+ for(const box of document.querySelectorAll('.toc-chips,.lesson-side nav')){
+  const links=[...box.querySelectorAll('a[data-anchor]')];
+  const current=links.findLast(a=>document.getElementById(a.dataset.anchor)?.getBoundingClientRect().top<180)??links[0];
+  for(const a of links)a.classList.toggle('active',a===current);
+  if(box.classList.contains('toc-chips')&&current&&current!==box._last){box._last=current;box.scrollTo({left:current.offsetLeft-box.offsetLeft-box.clientWidth/2+current.clientWidth/2,behavior:scrollMode()})}
+ }
+}
+window.addEventListener('scroll',updateRead,{passive:true});
 // Çevrimdışı kullanım: sayfa bir sunucudan açıldıysa service worker kaydedilir.
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})});
 window.addEventListener('keydown',e=>{const tag=document.activeElement?.tagName;if(e.key==='/'&&!['INPUT','TEXTAREA'].includes(tag)){e.preventDefault();$('#global-search').focus()}if(e.key==='Escape'&&menuOpen())setMenu(false)});
