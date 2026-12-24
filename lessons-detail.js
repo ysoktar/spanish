@@ -876,7 +876,6 @@ export const lessonText={
 ],
 "003-conectores":[
 "Bağlaçlar fikirleri birbirine bağlar ve metne düzen verir. A2’de konuşurken ve yazarken bunları kullanmak, kısa ve kopuk cümlelerden akıcı bir metne geçmeni sağlar.",
-"! İSP 003, Prisma A2 Ünite 1. Edinumen içindekiler listesindeki konu sırasına göre genel dil bilgisiyle yazıldı.",
 "## İşlevlerine göre bağlaçlar",
 "| İşlev | Bağlaçlar | Örnek |",
 "| Ekleme | y (e), además, también, ni… ni… | Habla inglés y, además, francés. |",
@@ -906,7 +905,6 @@ export const lessonText={
 ],
 "003-relativos":[
 "İlgi zamirleri iki cümleyi birleştirip bir ismi tanımlar. Türkçede bunu -an / -dığı ekiyle yaparız: el libro que leo = okuduğum kitap.",
-"! İSP 003, Prisma A2 Ünite 1. Genel dil bilgisine göre yazıldı.",
 "## Nasıl birleştirilir?",
 "1. İki cümlede ortak ismi bul: Tengo un amigo. El amigo vive en Madrid.",
 "2. İkinci cümledeki ismi ilgi zamiriyle değiştir: …que vive en Madrid.",
@@ -929,7 +927,6 @@ export const lessonText={
 ],
 "003-ser-estar":[
 "A1’de ser’in kimlik, estar’ın durum ve konum anlattığını gördün. A2’de iki ayrıntı eklenir: bazı sıfatların anlamı fiile göre değişir ve olayların yeri ser ile söylenir.",
-"! İSP 003, Prisma A2 Ünite 2. Genel dil bilgisine göre yazıldı.",
 "## Kullanımlar",
 "| ser | estar |",
 "| Kimlik, meslek: Es médica. | Konum: Está en el hospital. |",
@@ -957,7 +954,6 @@ export const lessonText={
 ],
 "003-movimiento":[
 "Hareket fiilleri yönü gösteren edatlarla birlikte öğrenilir. Ayrıca İspanyolcada doğrudan nesne bir kişiyse önüne a gelir.",
-"! İSP 003, Prisma A2 Ünite 2. Genel dil bilgisine göre yazıldı.",
 "## Edatlar",
 "| Edat | Anlam | Örnek |",
 "| a | -e (yön) | Voy a Madrid. Vamos al cine. |",
@@ -984,7 +980,6 @@ export const lessonText={
 ],
 "003-indefinido-narrar":[
 "Pretérito indefinido ile geçmişteki olayları sırayla anlatırız; her fiil hikâyeyi bir adım ilerletir. Çekimi 002’nin son konularında gördün; burada anlatıda kullanımı ve yeni ifadeler var.",
-"! İSP 003, Prisma A2 Ünite 3. Genel dil bilgisine göre yazıldı.",
 "## Çekim hatırlatma",
 "@ indef",
 "| Şahıs | viajar | volver | salir | hacer | ir |",
@@ -1015,7 +1010,6 @@ export const lessonText={
 ],
 "003-perfecto-experiencias":[
 "Pretérito perfecto ile hayat deneyimlerini anlatır ve bir şeyin nasıl geçtiğini değerlendiririz. Çekim 002’nin son konularında; burada konuşma kalıpları var.",
-"! İSP 003, Prisma A2 Ünite 4. Genel dil bilgisine göre yazıldı.",
 "## Deneyim sormak ve cevaplamak",
 "| Soru | Cevaplar |",
 "| ¿Has estado alguna vez en México? | Sí, una vez. / Sí, dos veces. / Sí, muchas veces. / No, nunca. / No, todavía no. |",
@@ -1041,7 +1035,6 @@ export const lessonText={
 ],
 "003-indefinidos":[
 "Belirsiz sözcükler “bir şey, biri, bir …” ile “hiçbir şey, kimse, hiçbir …” anlamlarını verir.",
-"! İSP 003, Prisma A2 Ünite 4. Genel dil bilgisine göre yazıldı.",
 "## Eşler",
 "| | Olumlu | Olumsuz |",
 "| şey | algo (bir şey) | nada (hiçbir şey) |",
@@ -1067,7 +1060,7 @@ export const lessonText={
 ],
 "003-lo-doble":[
 "Bu derste iki konu var: bütün bir fikri gösteren nötr lo ve iki nesne zamirinin birlikte kullanımı.",
-"! İSP 003, Prisma A2 Ünite 4. Genel dil bilgisine göre yazıldı. 002’nin son konularındaki nesne zamirleri dersinin devamıdır.",
+"! 002’nin son konularındaki nesne zamirleri dersinin devamıdır.",
 "## Nötr lo",
 "- Belirli bir isim değil, bir fikir, bilgi ya da durum gösterir.",
 "- ¿Sabes que Ana se casa? — Sí, lo sé. (bunu biliyorum)",
@@ -1098,7 +1091,6 @@ export const lessonText={
 ],
 "003-indefinido-irregular":[
 "Bazı fiiller indefinido’da yalnız üçüncü şahıslarda (él / ella / usted ve ellos / ustedes) değişir. Diğer şahıslar düzenlidir.",
-"! İSP 003, Prisma A2 Ünite 5. Genel dil bilgisine göre yazıldı.",
 "## Üç değişim türü",
 "| Değişim | Hangi fiiller? | él | ellos |",
 "| e → i | -ir kök değiştirenler: pedir, sentir, repetir, servir, preferir, vestirse | pidió | pidieron |",
@@ -1131,7 +1123,6 @@ export const lessonText={
 ],
 "003-perfecto-indefinido":[
 "Hangi geçmiş zamanı seçeceğimizi çoğu zaman zaman belirteci belirler: içinde bulunduğumuz dönem mi, bitmiş bir dönem mi?",
-"! İSP 003, Prisma A2 Ünite 5. Genel dil bilgisine göre yazıldı.",
 "## Karşılaştırma",
 "| | Pretérito perfecto | Pretérito indefinido |",
 "| Dönem | bitmemiş (hâlâ içindeyiz) | bitmiş |",
@@ -1152,7 +1143,6 @@ export const lessonText={
 ],
 "003-exclamaciones":[
 "Ünlemler şaşkınlık, hayranlık ve hayal kırıklığını gösterir. İspanyolcada başta ¡, sonda ! kullanılır ve qué / cuánto aksanlıdır.",
-"! İSP 003, Prisma A2 Ünite 6. Genel dil bilgisine göre yazıldı.",
 "## Kalıplar",
 "| Kalıp | Örnek | Türkçe |",
 "| ¡Qué + sıfat! | ¡Qué bonito! | Ne güzel! |",
@@ -1173,7 +1163,6 @@ export const lessonText={
 ],
 "003-apocope":[
 "Bazı sıfatlar eril tekil isimden önce son harflerini kaybeder (apócope).",
-"! İSP 003, Prisma A2 Ünite 6. Genel dil bilgisine göre yazıldı.",
 "## Kısalan sıfatlar",
 "| Sıfat | Eril tekil isimden önce | Diğer durumlarda |",
 "| bueno | un buen amigo | una buena amiga, un amigo bueno |",
@@ -1196,7 +1185,6 @@ export const lessonText={
 ],
 "003-comparativos-a2":[
 "Karşılaştırma yalnız sıfatlarla değil, isim ve fiillerle de yapılır. 002’nin son konularındaki karşılaştırma dersinin A2 düzeyidir.",
-"! İSP 003, Prisma A2 Ünite 6. Genel dil bilgisine göre yazıldı.",
 "## Üç tür karşılaştırma",
 "| Ne ile? | Üstünlük / eksiklik | Eşitlik |",
 "| Sıfat, zarf ile | más / menos + sıfat + que | tan + sıfat + como |",
@@ -1225,7 +1213,7 @@ export const lessonText={
 ],
 "003-estilo-indirecto":[
 "Dolaylı anlatım birinin söylediğini ya da sorduğunu aktarmaktır: “Yorgunum” → Yorgun olduğunu söylüyor.",
-"! İSP 003, Prisma A2 Ünite 6. Genel dil bilgisine göre yazıldı. Burada şimdiki zamanda aktarım var (dice que…); geçmişte aktarım ileri seviyedir.",
+"! Burada şimdiki zamanda aktarım var (dice que…); geçmişte aktarım ileri seviyedir.",
 "## Aktarım fiilleri",
 "| Ne aktarıyoruz? | Kalıp | Örnek |",
 "| Bilgi, cümle | decir que + cümle | Dice que está cansada. |",
@@ -1249,7 +1237,6 @@ export const lessonText={
 ],
 "004-imperfecto":[
 "Pretérito imperfecto geçmişi “film gibi” anlatır: alışkanlıklar (giderdik), tasvirler (büyüktü) ve sürmekte olan durumlar (yağmur yağıyordu). Türkçede çoğu zaman “-ardı” ya da “-yordu” ile karşılanır.",
-"! İSP 004, Prisma A2 Ünite 7. Genel dil bilgisine göre yazıldı.",
 "## Nasıl kurulur?",
 "1. Mastarın sonunu at: habl-ar, com-er, viv-ir.",
 "2. -ar fiillerine -aba, -er ve -ir fiillerine -ía ekleri gelir.",
@@ -1292,7 +1279,6 @@ export const lessonText={
 ],
 "004-soler":[
 "Alışkanlıkları soler + mastar ve sıklık ifadeleriyle anlatırız. soler presente’de bugünkü, imperfecto’da geçmişteki alışkanlığı gösterir.",
-"! İSP 004, Prisma A2 Ünite 7. Genel dil bilgisine göre yazıldı.",
 "## soler çekimi",
 "| Şahıs | Presente (şimdi) | Imperfecto (geçmiş) |",
 "| yo | suelo | solía |",
@@ -1321,7 +1307,6 @@ export const lessonText={
 ],
 "004-tres-pasados":[
 "Üç geçmiş zamanı birlikte kullanmak A2’nin en önemli konusudur. Her biri farklı bir şey anlatır.",
-"! İSP 004, Prisma A2 Ünite 8–9. Genel dil bilgisine göre yazıldı.",
 "## Üç zaman, üç görev",
 "| Zaman | Görevi | Belirteçler | Örnek |",
 "| Pretérito perfecto | bitmemiş dönem, deneyim | hoy, esta semana, este año, ya, nunca | Hoy he visto a Ana. |",
@@ -1346,7 +1331,6 @@ export const lessonText={
 ],
 "004-duracion":[
 "Bir olayın ne kadar önce olduğunu, ne zamandan beri sürdüğünü ve ne kadar sürdüğünü anlatan ifadeler.",
-"! İSP 004, Prisma A2 Ünite 8. Genel dil bilgisine göre yazıldı.",
 "## İfadeler",
 "| İfade | Anlam | Hangi zamanla? | Örnek |",
 "| hace + süre | … önce (bitti) | indefinido | Llegué hace dos años. |",
@@ -1372,7 +1356,6 @@ export const lessonText={
 ],
 "004-estaba-gerundio":[
 "estar’ın imperfecto’su + gerundio, geçmişte belli bir anda süren eylemi anlatır: Estaba durmiendo (uyuyordum). Genelde kısa bir olayla bölünür.",
-"! İSP 004, Prisma A2 Ünite 9. Genel dil bilgisine göre yazıldı.",
 "## Nasıl kurulur?",
 "1. estar’ı imperfecto’da çek: estaba, estabas, estaba, estábamos, estabais, estaban.",
 "2. Asıl fiili gerundio yap: durmiendo, leyendo, trabajando.",
@@ -1401,7 +1384,6 @@ export const lessonText={
 ],
 "004-futuro":[
 "Futuro imperfecto mastarın sonuna ek getirerek kurulur; ekler üç fiil grubunda da aynıdır. Tahmin, söz ve şimdiki zaman hakkında varsayım anlatır.",
-"! İSP 004, Prisma A2 Ünite 10. Genel dil bilgisine göre yazıldı.",
 "## Nasıl kurulur?",
 "1. Mastarı olduğu gibi al: hablar, comer, vivir.",
 "2. Eki ekle: -é, -ás, -á, -emos, -éis, -án.",
@@ -1444,7 +1426,6 @@ export const lessonText={
 ],
 "004-si-futuro":[
 "Gerçekleşebilecek koşulları si (eğer) ile kurarız: Si estudias, aprobarás.",
-"! İSP 004, Prisma A2 Ünite 10. Genel dil bilgisine göre yazıldı.",
 "## Yapı",
 "| Koşul (si +) | Sonuç | Örnek |",
 "| presente | futuro | Si estudias, aprobarás. |",
@@ -1469,7 +1450,6 @@ export const lessonText={
 ],
 "004-condicional":[
 "Condicional simple da mastar + ek ile kurulur ve futuro ile aynı düzensiz kökleri kullanır. Nezaket, tavsiye, istek ve geçmiş hakkında tahmin anlatır.",
-"! İSP 004, Prisma A2 Ünite 11. Genel dil bilgisine göre yazıldı.",
 "## Nasıl kurulur?",
 "1. Mastarı al (düzensizse futuro kökünü: tendr-, podr-, har-…).",
 "2. Eki ekle: -ía, -ías, -ía, -íamos, -íais, -ían (imperfecto’nun -er/-ir ekleriyle aynı).",
@@ -1499,7 +1479,6 @@ export const lessonText={
 ],
 "004-imperativo-negativo":[
 "Olumsuz emir “yapma, yapmayın” demektir ve no + presente de subjuntivo ile kurulur. Olumlu emirden farklı olarak dört şahıs da subjuntivo biçimini alır.",
-"! İSP 004, Prisma A2 Ünite 12. Genel dil bilgisine göre yazıldı.",
 "## Nasıl kurulur?",
 "1. Presente’nin yo biçimini al: hablo, como, tengo.",
 "2. -o’yu at ve ters ünlüyü ekle: -ar → -e-, -er / -ir → -a-.",
@@ -1529,7 +1508,7 @@ export const lessonText={
 ],
 "004-subjuntivo":[
 "Presente de subjuntivo dilek, istek, duygu ve değerlendirme anlatan bir kiptir. Türkçede çoğu zaman “-mesini / -masını” ya da “umarım …-r” ile karşılanır.",
-"! İSP 004, Prisma A2 Ünite 12. Genel dil bilgisine göre yazıldı. Bu ünitede subjuntivo’ya giriş yapılır; ayrıntıları B1’de gelir.",
+"! Bu ünitede subjuntivo’ya giriş yapılır; ayrıntıları B1’de gelir.",
 "## Nasıl kurulur?",
 "1. Presente’nin yo biçimini al: hablo, como, vivo, tengo.",
 "2. -o’yu at.",
