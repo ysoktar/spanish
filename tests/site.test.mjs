@@ -102,12 +102,9 @@ test('every lesson has a detailed explanation and valid linked notes', async () 
   for (const id of ids) assert.ok(linked.has(id), `note ${id} is not shown on any lesson page`);
 });
 
-test('irregular parts and endings are marked correctly', () => {
-  const app = readFileSync(path.join(root, 'app.js'), 'utf8');
-  const code = app.slice(app.indexOf('// Düzensiz kısmı bulma'), app.indexOf('// Tablo bir çekim'));
-  const ctx = vm.createContext({});
-  vm.runInContext(`const E=s=>String(s);${code};this.mark=markIrregular;`, ctx);
-  const short = (l, m, i, f) => ctx.mark(l, m, i, f).replace(/<mark class="irr">(.*?)<\/mark>/g, '[$1]').replace(/<span class="end">(.*?)<\/span>/g, '($1)').replace(/<span class="pron">(.*?)<\/span>/g, '{$1}');
+test('irregular parts and endings are marked correctly', async () => {
+  const mark = await import('../conjugation-table.js');
+  const short = (l, m, i, f) => mark.markIrregular(l, m, i, f).replace(/<mark class="irr">(.*?)<\/mark>/g, '[$1]').replace(/<span class="end">(.*?)<\/span>/g, '($1)').replace(/<span class="pron">(.*?)<\/span>/g, '{$1}');
   const cases = [
     ['hablar', 'pres', 0, 'hablo', 'habl(o)'], ['vivir', 'pres', 3, 'vivimos', 'viv(imos)'],
     ['tener', 'pres', 0, 'tengo', 'ten[g](o)'], ['querer', 'pres', 5, 'quieren', 'qu[ie]r(en)'],

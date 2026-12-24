@@ -1,12 +1,13 @@
 // Builds the static site into dist/ for GitHub Pages.
-// content.js, notebook.js, slides.js, lessons-detail.js and conjugations.js are ES modules (the tests import them); the browser
-// gets them as one classic script (data.js) so the site also works from file://.
+// MODULES are ES modules (the tests import them); the browser gets them as one classic script (data.js)
+// so the site also works from file://. Their top-level names are therefore globals in app.js.
 import {readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync} from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 
 const root = path.resolve(import.meta.dirname, '..');
 const out = path.join(root, 'dist');
+const MODULES = ['content.js', 'notebook.js', 'slides.js', 'lessons-detail.js', 'conjugations.js', 'conjugation-table.js', 'learning.js'];
 const asClassicScript = file => {
   const src = readFileSync(path.join(root, file), 'utf8').replace(/^export /gm, '');
   if (/^\s*(import|export)\b/m.test(src)) throw new Error(`${file}: unsupported import/export left after build`);
@@ -15,7 +16,7 @@ const asClassicScript = file => {
 
 rmSync(out, {recursive: true, force: true});
 mkdirSync(out);
-writeFileSync(path.join(out, 'data.js'), `"use strict";\n${asClassicScript('content.js')}\n${asClassicScript('notebook.js')}\n${asClassicScript('slides.js')}\n${asClassicScript('lessons-detail.js')}\n${asClassicScript('conjugations.js')}\n${asClassicScript('learning.js')}`);
+writeFileSync(path.join(out, 'data.js'), ['"use strict";', ...MODULES.map(asClassicScript)].join('\n'));
 for (const file of ['final.html', 'app.js', 'styles.css', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'manifest.webmanifest', 'sw.js']) copyFileSync(path.join(root, file), path.join(out, file));
 // Cache busting: GitHub Pages lets browsers cache files for 10 minutes, so a visitor could get a new
 // index.html/app.js with an old data.js. Each asset URL in index.html gets a ?v=<content hash>.
