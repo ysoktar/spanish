@@ -43,6 +43,14 @@ test('A2 courses 003 and 004 have lessons, at least two questions each, vocabula
   for (const g of vocabulary) for (const w of g.items) assert.ok(w.es && w.tr, `${g.group}: ${JSON.stringify(w)}`);
 });
 
+test('A2 lessons sit in their book unit: units 1-6 are 003, 7-12 are 004', async () => {
+  const {lessons} = await import(dataPath);
+  for (const l of lessons.filter(x => x.course >= '003')) assert.equal(l.course, l.week <= 6 ? '003' : '004', l.id);
+  for (let u = 1; u <= 12; u++) assert.ok(lessons.filter(l => l.course >= '003' && l.week === u).length >= 2, `unit ${u}`);
+  const app = readFileSync(path.join(root, 'app.js'), 'utf8');
+  for (const [, ids] of app.matchAll(/see:\[([^\]]*)\]/g)) for (const [, id] of ids.matchAll(/'([^']+)'/g)) assert.ok(lessons.some(l => l.id === id), id);
+});
+
 test('curriculum covers 001 and all eight weeks of 002', async () => {
   const {lessons, verbs, vocabulary, questions, writingPrompts} = await import(dataPath);
   assert.ok(lessons.filter(x => x.course === '001').length >= 10);

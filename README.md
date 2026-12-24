@@ -8,7 +8,7 @@ Türkçe anlatımlı çalışma sitesi: [Siteyi aç](https://ysoktar.github.io/s
 - Kronolojik konu anlatımları (001 temelleri, 002'nin 11 haftası): her derste adım adım anlatım, çekim tabloları, sık yapılan hatalar ve o konuya ait defter ve slayt örneklerinin tamamı.
 - **Defter notları:** ders defterinin 54 sayfası metne aktarıldı; kurallar, tablolar ve her cümlenin Türkçesi. Defterdeki hatalar düzeltildi ve “Dikkat” kutularında belirtildi. Fotoğraflar yayımlanmaz.
 - **Slayt notları:** “002 semana 1–11” sunumlarında olup defterde olmayan içerik: kültür kutuları (tapas, öğün saatleri), diyaloglar, ek fiil tabloları ve alıştırmaların cevap anahtarı.
-- **İSP 003 ve 004 (A2):** 24 dil bilgisi dersi; Nuevo Prisma A2’nin (Edinumen, 2013) 12 ünitesinin her biri için kelime grubu ve yazma görevi (003 = Ünite 1–6, 004 = Ünite 7–12). Anlatım ve alıştırmalar özgündür, kitap metni yoktur. Slaytlar gelince güncellenecek.
+- **İSP 003 ve 004 (A2):** 43 ders, Nuevo Prisma A2’nin (Edinumen, 2013) ünite sırasıyla; 12 ünitenin her biri için iki kelime grubu ve bir yazma görevi (003 = Ünite 1–6, 004 = Ünite 7–12). Anlatım ve alıştırmalar özgündür, kitap metni yoktur. Slaytlar gelince güncellenecek.
 - **Kitap üniteleri:** Nuevo Prisma A1 (Edición ampliada) ve Nuevo Prisma A2 ünite haritası, her ünitenin sitedeki dersleriyle. Kitabın metni yer almaz.
 - **Hafta 9:** pretérito perfectonun kuruluşu (haber + participio, düzensiz participiolar, dönüşlüler), zaman belirteçleri, Lucía’nın günü ve diyalog; alıştırmaların cevapları.
 - **Hafta 10:** pretérito perfecto (ya / todavía no, Madrid), pretérito indefinido (düzenli, dönüşlü, zaman belirteçleri) ve düzensiz indefinido fiillerinin beş grubu; slayttaki alıştırmaların cevap anahtarı.
